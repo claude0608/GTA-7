@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RIO LOKO 3D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{overflow:hidden;touch-action:none;font:bold 13px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 2px #000}
+canvas{display:block}
+[hidden]{display:none!important}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,#0006 100%);z-index:0}
+#hud{position:fixed;top:8px;left:8px;pointer-events:none}
+#barra{width:130px;height:14px;border:2px solid #fff;border-radius:7px;background:#0008;overflow:hidden}
+#vida{height:100%;background:#2d5}
+#barra2{width:130px;height:7px;margin-top:2px;border:1px solid #fff;border-radius:4px;background:#0008;overflow:hidden}
+#col{height:100%;background:#39f}
+#grana{font-size:17px;color:#8f8}
+#estrelas{font-size:19px;color:#fd0}
+#arma{font-size:12px}
+#bMenu{position:fixed;top:8px;left:146px;width:34px;height:34px;border:2px solid #fff;border-radius:8px;background:#0007;color:#fff;font-size:18px;z-index:3;touch-action:none}
+#mapa{position:fixed;top:8px;right:8px;width:114px;height:114px;border:2px solid #fff;border-radius:8px;z-index:2}
+#topo{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 340px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:10;pointer-events:none}
+#obj{font-size:10.5px;line-height:1.25;text-align:center;white-space:pre-line;background:#0008;padding:3px 8px;border-radius:8px}
+#obj:empty{display:none}
+#msg{font-size:10.5px;padding:3px 8px;background:#000b;border:1px solid #fd0;border-radius:8px;text-align:center}
+@media (orientation:portrait){#topo{top:124px;max-width:96vw}}
+#olhar{position:fixed;right:0;top:0;width:58%;height:100%;z-index:1}
+#joy{position:fixed;left:16px;bottom:18px;width:110px;height:110px;border:2px solid #fff;border-radius:50%;background:#fff3;z-index:2}
+#pino{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:#fffc;pointer-events:none}
+#botoes{position:fixed;right:8px;bottom:14px;display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:6px;z-index:2}
+#botoes button{border:2px solid #fff;border-radius:50%;color:#fff;font:bold 10.5px system-ui;line-height:1.05;touch-action:none}
+#bTiro{grid-column:span 2;border-radius:27px!important}
+#botoes button.on{outline:3px solid #fd0}
+.tela{position:fixed;inset:0;z-index:9;display:flex;overflow:auto;padding:10px;background:#000c;touch-action:pan-y}
+.tela>div{margin:auto;width:min(320px,100%);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.tela button{width:100%;padding:7px;border:0;border-radius:10px;background:#fd0;color:#000;font:bold 14px system-ui}
+.cinema #hud,.cinema #bMenu,.cinema #mapa,.cinema #topo,.cinema #joy,.cinema #botoes,.cinema #olhar{display:none}
+#cena{position:fixed;inset:0;z-index:12}
+#cena .bar{position:absolute;left:0;right:0;height:17vh;background:#000}
+#cena .t{top:0}
+#cena .b{bottom:0;display:flex;flex-direction:column;justify-content:center;padding:0 5vw}
+#quem{color:#fd0;font-size:13px}
+#texto{font-size:13px;line-height:1.25}
+#pular{position:absolute;top:calc(17vh + 6px);right:10px;background:#0008;border:1px solid #fff;color:#fff;border-radius:8px;padding:4px 10px;font:bold 12px system-ui}
+#mapaG{position:fixed;inset:0;z-index:11;background:#0b2a44}
+#mapaG canvas{position:absolute;inset:0;touch-action:none}
+#mapaG button{position:absolute;right:8px;width:42px;height:42px;border:2px solid #fff;border-radius:10px;background:#000a;color:#fff;font-size:22px}
+#mapaI{position:absolute;left:8px;right:60px;bottom:8px;padding:6px 10px;background:#000c;border:1px solid #fd0;border-radius:10px;text-align:center;font-size:13px}
+</style>
+</head>
+<body>
+<div id="vig"></div>
+<div id="hud"><div id="barra"><div id="vida"></div></div><div id="barra2"><div id="col"></div></div><div id="grana"></div><div id="estrelas"></div><div id="arma"></div></div>
+<button id="bMenu">☰</button>
+<canvas id="mapa" width="110" height="110"></canvas>
+<div id="topo"><div id="obj"></div><div id="msg" hidden></div></div>
+<div id="olhar"></div>
+<div id="joy"><div id="pino"></div></div>
+<div id="botoes">
+<button id="bCorrer" style="background:#e67e22">Correr</button>
+<button id="bTrocar" style="background:#36c">Trocar<br>arma</button>
+<button id="bCarro" style="background:#096">Entrar/<br>Sair</button>
+<button id="bRoubar" style="background:#93c">Roubar</button>
+<button id="bTiro" style="background:#d33">Atirar</button>
+</div>
+<div id="cena" hidden><div class="bar t"></div><button id="pular">Pular ⏭</button><div class="bar b"><b id="quem"></b><span id="texto"></span></div></div>
+<div id="mapaG" hidden><canvas id="mapaC"></canvas><button id="mapaX" style="top:8px">✕</button><button id="mapaP" style="top:58px">+</button><button id="mapaM" style="top:108px">−</button><div id="mapaI">Toque num ícone pra ver o que é · arraste pra mover · + e − dão zoom</div></div>
+<div class="tela" id="inicio"><div><h1>🌴 RIO LOKO 3D 🌴</h1><p id="resumo"></p><button id="bCont">▶ CONTINUAR</button><button id="bNovo">🆕 NOVO JOGO</button><p><small>🟡 missões livres · 💗 modo história · 🟢 armarias · 🏢 imobiliária · 🛋️ móveis<br>Arraste o dedo no lado direito da tela pra olhar em volta. Toque no minimapa pra abrir o mapa todo.</small></p></div></div>
+<div class="tela" id="loja" hidden><div></div></div>
+<div class="tela" id="morte" hidden><div><h1>VOCÊ DANÇOU 💃</h1><p>Metade da grana ficou no hospital.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.random()*a.length|0];
+const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const R=n=>Math.round(n).toLocaleString('pt-BR');
+const dSeg=(px,pz,ax,az,bx,bz)=>{
+  const dx=bx-ax,dz=bz-az,l=dx*dx+dz*dz,t=l?lim(((px-ax)*dx+(pz-az)*dz)/l,0,1):0;
+  return Math.hypot(px-ax-dx*t,pz-az-dz*t);
+};
+const XMIN=-1500,XMAX=1500,ZMIN=-1780,ZMAX=226,ZMAR=722;
+
+// ===== CENA =====
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xcfe9f7);
+scene.fog=new THREE.Fog(0xcfe9f7,160,430);
+const camera=new THREE.PerspectiveCamera(65,1,1,470);
+const sol=new THREE.DirectionalLight(0xfff1d6,.6);
+sol.position.set(30,60,20);
+scene.add(sol,new THREE.HemisphereLight(0xdff1ff,0x6b5a46,.72));
+const ceu=new THREE.Mesh(new THREE.SphereGeometry(450,16,10),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));
+{
+  const sp=ceu.geometry.attributes.position,k=[],a=new THREE.Color(0x2f7fd6),b=new THREE.Color(0xcfe9f7),c=new THREE.Color();
+  for(let i=0;i<sp.count;i++){c.copy(b).lerp(a,lim(sp.getY(i)/290,0,1));k.push(c.r,c.g,c.b)}
+  ceu.geometry.setAttribute('color',new THREE.Float32BufferAttribute(k,3));
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(18,10,8),new THREE.MeshBasicMaterial({color:0xfff2a8,fog:false}));
+  sun.position.set(150,250,-230);
+  ceu.add(sun);
+}
+ceu.renderOrder=-1;
+scene.add(ceu);
+function ajustar(){
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<1?80:65;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize',ajustar);
+ajustar();
+
+const G={box:new THREE.BoxGeometry(1,1,1),cil:new THREE.CylinderGeometry(.5,.5,1,10),esf:new THREE.SphereGeometry(.5,10,8),cone:new THREE.ConeGeometry(.5,1,8),pir:(()=>{const g=new THREE.ConeGeometry(.7071,1,4);g.rotateY(Math.PI/4);return g})(),tron:new THREE.CylinderGeometry(.34,.5,1,10)};
+const MAT={};
+const mat=c=>MAT[c]||(MAT[c]=new THREE.MeshLambertMaterial({color:c}));
+function capa(c,n){const q=mat(c);q.polygonOffset=true;q.polygonOffsetFactor=-n;q.polygonOffsetUnits=-n} // camadas do chão sem listras
+function m(g,c,sx,sy,sz,x,y,z,pai=scene){ // objeto solto (móvel)
+  const o=new THREE.Mesh(G[g],mat(c));
+  o.scale.set(sx,sy,sz);
+  o.position.set(x,y,z);
+  pai.add(o);
+  return o;
+}
+const LOTE={},NI={};
+function mf(g,c,sx,sy,sz,x,y,z,ry=0,rx=0){ // objeto fixo: funde por cor e por pedaço do mapa (leve)
+  const q=NI[g]||(NI[g]=G[g].toNonIndexed()),P=q.attributes.position.array,N=q.attributes.normal.array;
+  const key=c+'_'+Math.floor(x/160)+'_'+Math.floor(z/160);
+  const L=LOTE[key]||(LOTE[key]={c,p:[],n:[]}),ca=Math.cos(ry),sa=Math.sin(ry),cb=Math.cos(rx),sb=Math.sin(rx);
+  for(let i=0;i<P.length;i+=3){
+    let a=P[i]*sx,b=P[i+1]*sy,e=P[i+2]*sz,u=N[i]/sx,v=N[i+1]/sy,w=N[i+2]/sz,t;
+    t=b*cb-e*sb;e=b*sb+e*cb;b=t;
+    t=v*cb-w*sb;w=v*sb+w*cb;v=t;
+    const k=Math.hypot(u,v,w)||1;
+    t=a*ca+e*sa;e=-a*sa+e*ca;a=t;
+    t=u*ca+w*sa;w=-u*sa+w*ca;u=t;
+    L.p.push(a+x,b+y,e+z);
+    L.n.push(u/k,v/k,w/k);
+  }
+}
+function fundir(){
+  for(const k in LOTE){
+    const L=LOTE[k],g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(L.n,3));
+    scene.add(new THREE.Mesh(g,mat(L.c)));
+    delete LOTE[k];
+  }
+}
+const SOMBRA=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+function sombra(g,sx,sz){
+  const o=new THREE.Mesh(G.cil,SOMBRA);
+  o.scale.set(sx,.02,sz);
+  o.position.y=.06;
+  g.add(o);
+}
+const nuvens=[]; // nuvens passando
+for(let i=0;i<26;i++){
+  const g=new THREE.Group();
+  for(let k=0;k<3;k++)m('esf',0xffffff,rnd(30,55),rnd(10,16),rnd(20,35),rnd(-25,25),rnd(-3,3),rnd(-12,12),g);
+  g.position.set(rnd(-1500,1500),rnd(190,260),rnd(-1500,200));
+  scene.add(g);
+  nuvens.push(g);
+}
+
+// ===== DADOS =====
+const CORES=[0xe76f51,0x2a9d8f,0xe9c46a,0xf4a261,0x8ecae6,0xc77dff,0xeeeeee];
+const COR_F=[0xd98c6a,0xe8c07d,0x8fb8a8,0xc96f7a,0x6f9ac9,0xe5e0d0,0xb5523b,0x9e9e9e,0xf2e394,0x7bb274];
+const TIPOS=[
+  {n:'Fusca',preco:4000,cor:0xf2c14e,v:24,ac:16,l:3.9,h:.8},
+  {n:'Kombi',preco:7000,cor:0xeeeeee,v:22,ac:13,l:4.6,h:1.5},
+  {n:'Opala',preco:12000,cor:0x8d1c1c,v:30,ac:19,l:4.8,h:.8},
+  {n:'Jipe 4x4',preco:20000,cor:0x2d5a27,v:33,ac:23,l:4.2,h:1},
+  {n:'Esportivo Fênix',preco:45000,cor:0xff2200,v:42,ac:30,l:4.6,h:.55},
+  {n:'Supercarro Dragão',preco:90000,cor:0x6a00f4,v:52,ac:38,l:4.7,h:.5},
+  {n:'Caveirão',preco:0,cor:0x222a33,v:20,ac:14,l:5.4,h:1.4,oculto:1},
+  {n:'Carro-forte',preco:120000,cor:0x4b5320,v:30,ac:20,l:5.2,h:1.7,mercado:1,blind:.2},
+  {n:'Tanque de Guerra',preco:400000,cor:0x4b5a2e,v:20,ac:12,l:6.4,h:1,mercado:1,blind:.08,tanque:1}
+];
+const CAVEIRAO=6;
+const ARMAS=[
+  {n:'🩴 Chinelo',preco:0,dano:20,mun:0,cd:.5,vel:30,alc:8,cor:0xff4fa3,t:[.6,.15,1.1]},
+  {n:'Taurus 9mm',preco:800,dano:14,mun:90,cd:.22,vel:55,alc:45},
+  {n:'Revólver .38',preco:1500,dano:30,mun:48,cd:.5,vel:55,alc:50},
+  {n:'Escopeta calibre 12',preco:3000,dano:55,mun:32,cd:.9,vel:50,alc:24},
+  {n:'Submetralhadora MP5',preco:5000,dano:11,mun:200,cd:.08,vel:58,alc:42},
+  {n:'Fuzil AK-47',preco:8000,dano:20,mun:150,cd:.12,vel:60,alc:62},
+  {n:'Bazuca RPG-7',preco:18000,dano:120,mun:10,cd:1.4,vel:36,alc:70,area:10,cor:0xff5500,t:[.5,.5,1.4]},
+  {n:'Barrett .50 (sniper)',preco:30000,dano:150,mun:12,cd:1.2,vel:95,alc:130,ilegal:1,cor:0xffffff,t:[.12,.12,1.4]},
+  {n:'Lança-granadas M79',preco:35000,dano:90,mun:20,cd:.9,vel:40,alc:60,area:7,ilegal:1,cor:0x66ff33,t:[.4,.4,.7]},
+  {n:'Minigun M134',preco:50000,dano:12,mun:600,cd:.04,vel:62,alc:55,ilegal:1}
+];
+const CANHAO={n:'💥 Canhão do Tanque',dano:220,cd:.9,vel:50,alc:95,area:12,cor:0xffaa00,t:[.7,.7,1.8]};
+const FOGO=[0xff5500,0xffcc00,0xff2200,0x555555];
+const MAXE=5;
+const HILLS=[ // x,z,raio,altura,platô,favela
+  [-170,-120,125,32,22,1],[-600,-250,300,105,18],
+  [-200,-520,100,26,0],[300,-430,60,18,0],[-130,-650,60,22,0],
+  [400,-420,120,45,30],[680,-480,150,60,0],[-250,-820,180,80,0],[200,-900,200,95,0],[620,-850,160,70,0],[-700,-760,200,100,0],[-80,-1020,150,60,0],
+  [-700,-1300,260,120,60],[-1050,-1000,240,100,0],[1000,-500,230,90,0],[1150,-950,250,100,0],[600,-1300,240,95,0],[-300,-1350,200,70,0],[1000,-1350,230,85,0],[-1100,-300,200,75,0],[1280,-1640,250,140,45]
+];
+const MX=-170,MZ=-120;
+const CR={x:-600,z:-250};
+const HOTEL={x:-700,z:-1300},PORTO={x:1180,z:150},REDA={x:95,z:-120},SK={x:1280,z:-1640};
+const DES={x:-75,z:-28},TIO={x:-52,z:-72},CHI={x:MX+6,z:MZ+6},DEL={x:178,z:58};
+const MER={x:-230,z:60},MDEL={x:-230,z:73};
+const GAR=[[121,159,1.57],[128,159,1.57],[135,159,1.57]];
+const ESC=[[-58,-62],[-92,-82],[-86,-122],[-118,-138],[-112,-176],[-148,-178],[-160,-152],[-170,-135]];
+const ESTR=[[-296,-250],[-340,-232],[-390,-262],[-440,-236],[-490,-258],[-540,-244],[-584,-250]];
+const ESTR2=Array.from({length:23},(_,k)=>{const a=.6+k*.33,r=255-k*8.4;return [HOTEL.x+Math.sin(a)*r,HOTEL.z+Math.cos(a)*r]});
+const ESTR3=Array.from({length:25},(_,k)=>{const a=-.6+k*.3,r=245-k*7.4;return [SK.x+Math.sin(a)*r,SK.z+Math.cos(a)*r]});
+const RACHA=[[-20,150],[100,150],[230,150],[230,60],[140,60],[50,60],[50,150]];
+const INTRO=['|Rio de Janeiro. Cidade maravilhosa... e cheia de problemas.','|Loko acabou de chegar com uma mochila, R$ 1.500 e muita fome de pastel.','Tio Zé (rádio)|Sobrinho! Vem pro morro! Segue o marcador rosa 💗 no mapa que eu te explico tudo.'];
+const IMOVEIS=[
+  {id:'loko',n:'Casa do Loko',preco:0,x:130,z:173,w:18,d:14,h:4.5,cor:0xa8dadc,porta:1,sp:[130,162],loko:1,placa:'CASA DO LOKO',fundo:'#7209b7',teto:0x7209b7},
+  {id:'morro',n:'Barraco Reformado (Morro)',preco:25000,x:-66,z:-45,w:9,d:8,h:3.6,cor:0xe8c07d,porta:0,sp:[-66,-37]},
+  {id:'botafogo',n:'Apê em Botafogo',preco:55000,x:365,z:126,w:14,d:10,h:7,cor:0xd7c4a3,porta:0,sp:[365,139]},
+  {id:'tijuca',n:'Casa na Tijuca',preco:60000,x:268,z:-250,w:14,d:11,h:4.5,cor:0xe5e0d0,porta:0,sp:[268,-241]},
+  {id:'laranjeiras',n:'Casa nas Laranjeiras',preco:75000,x:-380,z:80,w:16,d:12,h:4.5,cor:0xf1e3c5,porta:0,sp:[-380,93]},
+  {id:'santateresa',n:'Casarão em Santa Teresa',preco:95000,x:-190,z:82,w:18,d:12,h:6,cor:0xe9a8a8,porta:0,sp:[-190,95]},
+  {id:'lapa',n:'Apê na Lapa',preco:110000,x:-10,z:-146,w:14,d:12,h:6,cor:0xc96f7a,porta:0,sp:[-10,-137]},
+  {id:'leblon',n:'Casa no Leblon',preco:180000,x:-120,z:172,w:16,d:12,h:4.5,cor:0xa8dadc,porta:1,sp:[-120,162]},
+  {id:'lagoa',n:'Villa na Lagoa',preco:260000,x:-700,z:130,w:22,d:14,h:6,cor:0xf5f0e1,porta:1,sp:[-700,115],pool:1},
+  {id:'ipanema',n:'Cobertura em Ipanema',preco:300000,x:170,z:172,w:18,d:12,h:6,cor:0xffd6a5,porta:1,sp:[170,162]},
+  {id:'saoconrado',n:'Casa em São Conrado',preco:320000,x:-560,z:172,w:20,d:13,h:5.5,cor:0xffe5d0,porta:1,sp:[-560,162],pool:1},
+  {id:'copa',n:'Cobertura em Copacabana',preco:380000,x:50,z:172,w:18,d:12,h:6,cor:0xbde0fe,porta:1,sp:[50,162]},
+  {id:'barra',n:'Mansão na Barra',preco:450000,x:520,z:126,w:26,d:16,h:8,cor:0xf8f4ea,porta:0,sp:[520,139],pool:1},
+  {id:'joa',n:'Mansão no Joá',preco:600000,x:400,z:-420,w:26,d:18,h:9,cor:0xffffff,porta:0,sp:[400,-405],pool:1},
+  {id:'stark',n:'Mansão Stark (Topo do Mundo)',preco:3500000,x:SK.x,z:SK.z,w:34,d:22,h:10.8,cor:0xf4f6f8,porta:0,sp:[SK.x,SK.z+16],stark:1}
+];
+const ROUPAS=[ // nome, camisa, calça, cabelo/boné
+  ['Camisa Amarelinha',0xffdd00,0x1e40af,0x111111],['Mengão (rubro-negro)',0xc1121f,0x1a1a1a,0x1a1a1a],
+  ['Social de Gala',0x111111,0x1a1a24,0x111111],['Ladrão de Gorro',0x2b2b2b,0x3a3a3a,0x111111],
+  ['Praia Carioca',0x00b4d8,0xffffff,0xd9b44a],['Verde e Rosa',0x1b9e5a,0xf06fa8,0x1b4332],
+  ['Moletom Cinza',0x9aa0a6,0x4b5563,0x6b7280],['Branquinho da Paz',0xffffff,0xf1f1f1,0x8a5a2b],
+  ['Armadura Stark',0xb30000,0xd4a017,0xd4a017]
+];
+const ITENS=[ // n=nome, p=preço, z=[largura,fundo,altura] do bloqueio, mk=modelo
+  {n:'Tapete persa',p:900,mk:g=>{m('box',0xa31621,4,.05,3,0,.05,0,g);m('box',0xe9c46a,3.4,.06,2.4,0,.06,0,g);m('box',0xa31621,2.8,.07,1.8,0,.07,0,g)}},
+  {n:'Sofá de couro',p:3500,z:[3.8,1.8,1.6],mk:g=>{m('box',0x7a3b2e,3.6,.7,1.6,0,.45,0,g);m('box',0x6a2f24,3.6,1,.45,0,1,-.65,g);for(const q of [-1.7,1.7])m('box',0x6a2f24,.4,.8,1.6,q,.85,0,g)}},
+  {n:'TV de plasma 75"',p:2500,z:[3,.9,2.2],mk:g=>{m('box',0x3a2a1a,3,.6,.8,0,.3,0,g);m('box',0x111111,2.7,1.5,.15,0,1.45,0,g);m('box',0x2a6fdb,2.5,1.3,.05,0,1.45,.09,g)}},
+  {n:'Cama de casal',p:5000,z:[3.4,4,1.4],mk:g=>{m('box',0x6b4423,3.4,.5,4,0,.35,0,g);m('box',0xf5f0e6,3.1,.4,3.6,0,.7,.1,g);m('box',0x3b6ea5,3.1,.25,2.2,0,.95,.8,g);m('box',0x6b4423,3.4,1.5,.3,0,1,-1.9,g);for(const q of [-.8,.8])m('box',0xffffff,1.2,.3,.7,q,1,-1.2,g)}},
+  {n:'Mesa de jantar',p:2800,z:[3.4,3,1.2],mk:g=>{m('box',0x8b5a2b,3.2,.2,2,0,1.1,0,g);for(const a of [-1.4,1.4])for(const b of [-.8,.8])m('box',0x6b4423,.2,1.1,.2,a,.55,b,g);for(const a of [-.8,.8])for(const b of [-1.4,1.4])m('box',0x4a3a2a,.8,.2,.8,a,.7,b,g)}},
+  {n:'Geladeira duplex',p:4000,z:[1.7,1.7,3.2],mk:g=>{m('box',0xe5e7eb,1.6,3.2,1.5,0,1.6,0,g);m('box',0x9aa0a6,.08,1.6,.1,.6,2.2,.78,g);m('box',0x9aa0a6,.08,.9,.1,.6,.9,.78,g)}},
+  {n:'Estante de livros',p:1800,z:[3,.9,3.2],mk:g=>{m('box',0x6b4423,3,3.2,.7,0,1.6,0,g);for(let i=0;i<4;i++)for(let k=0;k<5;k++)m('box',pick(CORES),.4,.6,.5,-1.2+k*.6,.55+i*.8,.12,g)}},
+  {n:'Fliperama retrô',p:6000,z:[1.7,1.5,2.8],mk:g=>{m('box',0x6a00f4,1.6,2.8,1.4,0,1.4,0,g);m('box',0x00e5ff,1.2,.8,.05,0,2,.72,g);m('box',0xff2200,.2,.2,.2,-.3,1.3,.8,g);m('box',0xffd000,.2,.2,.2,.3,1.3,.8,g)}},
+  {n:'Aquário gigante',p:9000,z:[3.6,1.3,2.2],mk:g=>{m('box',0x222a33,3.6,.9,1.2,0,.45,0,g);m('box',0x5ab4e8,3.4,1.4,1,0,1.6,0,g);for(const q of [-1,0,1])m('box',0xff8c1a,.5,.3,.1,q,1.4+q*.2,.52,g)}},
+  {n:'Mesa de sinuca',p:15000,z:[4.6,2.6,1.2],mk:g=>{m('box',0x5b3a1e,4.4,.4,2.4,0,1,0,g);m('box',0x1f8f46,3.9,.1,1.9,0,1.22,0,g);for(const a of [-2,2])for(const b of [-1,1])m('box',0x3a2410,.3,1,.3,a,.5,b,g);m('esf',0xffffff,.28,.28,.28,-.6,1.4,0,g);m('esf',0xc1121f,.28,.28,.28,.6,1.4,.2,g);m('esf',0x111111,.28,.28,.28,.9,1.4,-.3,g)}},
+  {n:'Piano de cauda',p:25000,z:[3,3.4,1.6],mk:g=>{m('box',0x111111,2.8,.5,3.4,0,1.2,0,g);for(const a of [-1.2,1.2])m('box',0x111111,.2,1,.2,a,.5,a>0?-1.4:1.4,g);m('box',0x111111,.2,1,.2,1.2,.5,1.4,g);m('box',0xffffff,2.4,.12,.7,0,1.5,1.4,g);m('box',0x111111,2.8,.9,.2,0,1.7,-1.6,g)}},
+  {n:'Estátua dourada',p:30000,z:[1.6,1.6,3.4],mk:g=>{m('box',0x888888,1.4,.8,1.4,0,.4,0,g);m('cil',0xffc400,.7,2,.7,0,1.8,0,g);m('esf',0xffc400,1,1,1,0,3.1,0,g);m('box',0xffc400,2,.3,.3,0,2.5,0,g)}},
+  {n:'Home theater 4K',p:45000,z:[4.4,1.2,3],mk:g=>{m('box',0x111111,4.2,2.4,.2,0,1.9,0,g);m('box',0x00e5ff,3.9,2.1,.05,0,1.9,.12,g);for(const q of [-2.4,2.4])m('box',0x222222,.5,1.6,.5,q,.8,.1,g);m('box',0x222222,3,.3,.4,0,.35,.3,g)}},
+  {n:'Armadura Iron Loko',p:120000,z:[1.8,1.8,3.6],mk:g=>{m('box',0x444444,1.6,.5,1.6,0,.25,0,g);const q=pessoa(0xb30000,0xd4a017);q.scale.set(1.15,1.15,1.15);q.position.y=.5;m('esf',0x9ff8ff,.4,.4,.12,0,1.9,.3,q);g.add(q)}}
+];
+const NSLOT=6,nslots=im=>im.w<12?3:im.w<17?4:6;
+function slotPos(im,k){ // [x, z, giro] dos espaços de móvel dentro da casa
+  const iw=im.porta?-1:1,zb=im.z-iw*im.d/2+iw*2.3,r0=iw>0?0:Math.PI;
+  return [[im.x-im.w*.3,zb,r0],[im.x,zb,r0],[im.x+im.w*.3,zb,r0],[im.x-im.w/2+2.3,im.z,Math.PI/2],[im.x+im.w/2-2.3,im.z,-Math.PI/2],[im.x+im.w*.18,im.z-iw*im.d*.2,r0]][k];
+}
+const GALPAO={id:'galpao',n:'Galpão (12 vagas)',preco:80000,x:262,z:-87};
+const MISSOES=[
+  // ---- missões livres ----
+  {n:'Assalto ao Mercadinho',x:5,z:53.5,t:200,r:8000,
+   i:'Seu Zé: "O mercadinho tá sem segurança. Entra, rouba o caixa e some!" 🛒',
+   p:[{k:'rob',n:'Mercadinho',txt:'🛒 Roube o caixa do mercadinho (Roubar)'},{k:'fug',e:2,txt:'🚨 Fuja! Espere a polícia desistir'}]},
+  {n:'Carro de Luxo',x:-60,z:-22,t:200,r:15000,carro:[143,-80,0xffc400,4],
+   i:'Seu Zé do Desmanche: "Tem um esportivo dourado no Centro. Traz pra mim!" 🏎️',
+   p:[{k:'car',txt:'🏎️ Roube o esportivo dourado no Centro'},{k:'ir',x:DES.x,z:DES.z,car:1,txt:'🔧 Leve o carro ao desmanche no morro'}]},
+  {n:'Chinelo do Tio Zé',x:TIO.x,z:TIO.z,t:300,r:12000,ini:{x:CHI.x,z:CHI.z,n:5,r0:10,r1:16,hp:50},
+   i:'Tio Zé: "Perdi meu chinelo lá no topo e uma gangue tomou conta!" 🩴',
+   p:[{k:'ir',x:CHI.x,z:CHI.z,txt:'🩴 Suba o morro e pegue o chinelo (cuidado!)',msg:'Chinelo resgatado! Que cheirinho... 🤢'},{k:'ir',x:TIO.x,z:TIO.z,txt:'🩴 Devolva o chinelo pro Tio Zé'}]},
+  {n:'Assalto ao Banco Central',x:95,z:53.5,t:300,r:50000,reviver:'Banco Central',
+   i:'Seu Zé: "O cofre tem R$ 250 mil, mas o banco tem segurança armado. Topa?" 🏦',
+   p:[{k:'rob',n:'Banco Central',txt:'🏦 Mate os seguranças e arrombe o cofre (Roubar)'},{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🚨 Fuja pro esconderijo no morro!'}]},
+  {n:'Assalto ao Banco Carioca',x:455,z:53.5,t:300,r:50000,reviver:'Banco Carioca',
+   i:'Capanga: "O Banco Carioca guarda R$ 100 mil. Tem 3 seguranças. Vai fundo!" 🏦',
+   p:[{k:'rob',n:'Banco Carioca',txt:'🏦 Arrombe o cofre do Banco Carioca (Roubar)'},{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🚨 Fuja pro esconderijo no morro!'}]},
+  {n:'Assalto ao Banco do Povo',x:-300,z:98,t:260,r:50000,reviver:'Banco do Povo',
+   i:'Dona Neide: "O Banco do Povo é pequeno, só R$ 25 mil, mas é rapidinho." 🏦',
+   p:[{k:'rob',n:'Banco do Povo',txt:'🏦 Arrombe o cofre do Banco do Povo (Roubar)'},{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🚨 Fuja pro esconderijo no morro!'}]},
+  {n:'Assalto à Joalheria',x:95,z:143,t:200,r:15000,
+   i:'Seu Zé: "A Joalheria Brilho tá cheia de ouro. Entra e leva!" 💎',
+   p:[{k:'rob',n:'Joalheria Brilho',txt:'💎 Roube o caixa da joalheria (Roubar)'},{k:'fug',e:2,txt:'🚨 Fuja! Espere a polícia desistir'}]},
+  {n:'Caça-Viaturas',x:140,z:150,t:150,r:25000,
+   i:'A polícia te jurou de morte! Destrua 4 viaturas! 🚓💥',
+   p:[{k:'cacar',n:4,txt:'🚓 Destrua 4 viaturas (use armas!)'}]},
+  {n:'Racha na Orla',x:-150,z:150,t:80,r:15000,
+   i:'Racha valendo grana! Passe por todos os checkpoints de CARRO! 🏁',
+   p:RACHA.map(([x,z],i)=>({k:'ir',x,z,car:1,txt:`🏁 Checkpoint ${i+1}/7 (de carro!)`}))},
+  {n:'Entrega Urgente',x:-100,z:150,t:90,r:12000,
+   i:'Entrega urgente! Leve a encomenda de carro pelos 3 pontos! 📦',
+   p:[[230,150],[230,-120],[50,-210]].map(([x,z],i)=>({k:'ir',x,z,car:1,txt:`📦 Entrega ${i+1}/3 (de carro!)`}))},
+  {n:'Limpar o Beco',x:-100,z:20,t:200,r:18000,ini:{x:-135,z:-35,n:6,r0:8,r1:22,hp:50},
+   i:'Dona Neide: "A milícia tá enchendo o beco de bandido! Limpa a área!" 💀',
+   p:[{k:'mata',txt:'💀 Elimine os bandidos do beco'}]},
+  {n:'Selfie com o Cristo',x:-285,z:-262,t:150,r:15000,
+   i:'Turista: "Quero uma selfie com o Cristo Redentor! Me leva lá em cima?" 📸',
+   p:[{k:'ir',x:-575,z:-250,txt:'✝️ Suba o Corcovado até o Cristo Redentor',msg:'Que vista! O Rio inteiro lá embaixo! 📸'}]},
+  {n:'Golpe do Século',x:-1380,z:72,t:480,r:500000,reviver:'Banco Estelar',
+   i:'Mestre do Crime: "O BANCO ESTELAR! R$ 1,5 milhão no cofre do 3º andar, seguranças pesados e polícia 5★. Deixe um carro na porta e fuja pro outro lado do mapa. Bônus de R$ 500 mil!" 🌟',
+   p:[{k:'rob',n:'Banco Estelar',txt:'🌟 Suba até o cofre no 3º andar e arrombe (Roubar)'},{k:'ir',x:1440,z:150,car:1,keep:5,limpa:1,txt:'🚨 Fuja de CARRO até o outro lado do mapa! (5★)'}]},
+  // ---- modo história (28 capítulos) ----
+  {h:1,n:'Chegada no Morro',x:-64,z:-56,t:150,r:5000,
+   i:'Tio Zé: "Bem-vindo ao morro, Loko!"',
+   c:['Tio Zé|Fala, sobrinho! Bem-vindo à comunidade do morro.','Tio Zé|Aqui o sol nasce pra todo mundo... menos pro Barão, o dono do crime da cidade.','Tio Zé|Sobe a escadaria até o topo. Lá de cima eu te mostro tudo.'],
+   p:[{k:'ir',x:MX,z:MZ+10,txt:'🪜 Suba a escadaria até o topo do morro'}]},
+  {h:2,n:'Ferramenta de Trabalho',x:MX+12,z:MZ+12,t:300,r:4000,
+   i:'Tio Zé: "Sem arma ninguém respeita."',
+   c:['Tio Zé|Olha o Rio inteiro aos nossos pés! E lá no norte, a mansão do Barão.','Tio Zé|Sem arma ninguém te respeita. Passa na armaria do pé do morro e compra uma.'],
+   p:[{k:'arma',txt:'🔫 Compre uma arma na armaria do morro (🟢)'}]},
+  {h:3,n:'A Dívida do Tio',x:-50,z:12,t:220,r:10000,
+   i:'Tio Zé: "Devo uma grana pro Barão." 🛒',
+   c:['Tio Zé|Tenho vergonha, sobrinho... eu devo uma grana pro Barão.','Tio Zé|Se eu não pagar até amanhã, ele toma o morro inteiro.','Loko|Relaxa, tio. O mercadinho do centro tá sem segurança. Eu resolvo.'],
+   p:[{k:'rob',n:'Mercadinho',txt:'🛒 Roube o caixa do mercadinho (Roubar)'},{k:'fug',e:2,txt:'🚨 Despiste a polícia'}]},
+  {h:4,n:'Limpa no Beco',x:-130,z:5,t:200,r:12000,ini:{x:-190,z:5,n:6,r0:6,r1:20,hp:50},
+   i:'Dona Neide: "O Barão mandou bandidos pro beco!" 💀',
+   c:['Dona Neide|Loko! O Barão mandou uns bandidos pro beco, tão assustando as crianças!','Dona Neide|Dá um jeito neles, pelo amor de Deus!'],
+   p:[{k:'mata',txt:'💀 Elimine os bandidos do Barão no beco'}]},
+  {h:5,n:'O Carro do Barão',x:50,z:-100,t:260,r:8000,carro:[53,-130,0x111111,2],
+   i:'Tio Zé: "Rouba o Opala preto do Barão!" 🚘',
+   c:['Tio Zé|Um capanga arrependido me contou: o xodó do Barão é um Opala preto.','Tio Zé|Rouba o carro e leva pra mansão dele, no norte. Quero ver a cara dele!'],
+   p:[{k:'car',txt:'🚘 Roube o Opala preto do Barão (Centro)'},{k:'ir',x:95,z:-548,car:1,txt:'🏰 Leve o Opala até a Mansão do Barão (norte)'}]},
+  {h:6,n:'Racha da Serra',x:140,z:-535,t:70,r:10000,
+   i:'Capanga: "Ganha o racha e entra!" 🏁',
+   c:['Capanga|Ei, esse Opala é do chefe! Cê tá doido?','Capanga|Quer entrar na mansão? Ganha de mim no racha. Duas voltas. Perdeu, dançou.'],
+   p:[[140,-660],[50,-660],[50,-560],[140,-560],[140,-660],[50,-660],[50,-560]].map(([x,z],i)=>({k:'ir',x,z,car:1,txt:`🏁 Checkpoint ${i+1}/7 (de carro!)`}))},
+  {h:7,auto:1,n:'Invasão da Mansão',x:95,z:-566,t:240,r:15000,ini:{x:95,z:-598,n:6,r0:6,r1:24,hp:60},
+   i:'Tio Zé (rádio): "Agora é guerra!" 💀',
+   c:['Capanga|Impossível! Segurança! Pega esse moleque!','Tio Zé (rádio)|Agora é guerra, Loko! Limpa a mansão!'],
+   p:[{k:'mata',txt:'💀 Elimine os seguranças da mansão'}]},
+  {h:8,auto:1,n:'O Cofre do Barão',x:95,z:-586,t:300,r:20000,
+   i:'Tio Zé (rádio): "Arromba o cofre e some!" 💰',
+   c:['Tio Zé (rádio)|O cofre do Barão fica no fundo da casa. Arromba e some!'],
+   p:[{k:'rob',n:'Cofre do Barão',txt:'💰 Arrombe o cofre do Barão (Roubar)'},{k:'fug',e:3,txt:'🚨 Fuja da mansão!'}]},
+  {h:9,auto:1,n:'Volta pro Morro',x:95,z:-545,t:240,r:12000,
+   i:'Tio Zé (rádio): "Volta pro morro!" 🏃',
+   c:['Tio Zé (rádio)|Pegou a grana? Então corre pro morro! O Barão já tá sabendo!'],
+   p:[{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🏃 Volte pro esconderijo no morro'}]},
+  {h:10,n:'Cerco no Morro',x:-64,z:-56,t:240,r:15000,ini:{x:MX,z:MZ+4,n:8,r0:10,r1:24,hp:55},
+   i:'Tio Zé: "A gangue do Barão invadiu o topo!" 💀',
+   c:['Dona Neide|A gangue do Barão invadiu o topo do morro, Loko!','Tio Zé|Defende a nossa casa, sobrinho!'],
+   p:[{k:'mata',txt:'💀 Expulse a gangue do topo do morro'}]},
+  {h:11,n:'O Carro-Forte',x:140,z:-110,t:240,r:20000,carro:[143,-200,0x4b5320,7],
+   i:'Tio Zé: "Rouba o carro-forte do Barão!" 🚛',
+   c:['Tio Zé|O Barão guarda o dinheiro sujo num carro-forte. Se a gente roubar, ele quebra.'],
+   p:[{k:'car',txt:'🚛 Roube o carro-forte do Barão (Centro)'},{k:'ir',x:DES.x,z:DES.z,car:1,txt:'🔧 Leve o carro-forte ao desmanche'}]},
+  {h:12,n:'Polícia Comprada',x:60,z:150,t:180,r:25000,
+   i:'Tio Zé: "O Barão pagou a polícia!" 🚓',
+   c:['|Ferido no orgulho, o Barão compra a polícia inteira e manda caçar o Loko.','Tio Zé|Eles tão com tudo! Destrói as viaturas antes que cerquem o morro!'],
+   p:[{k:'cacar',n:5,txt:'🚓 Destrua 5 viaturas do Barão'}]},
+  {h:13,n:'Banco do Povo',x:-280,z:98,t:260,r:50000,reviver:'Banco do Povo',
+   i:'Tio Zé: "Precisamos de grana pra guerra!" 🏦',
+   c:['Tio Zé|Guerra custa caro. O Banco do Povo é pequeno, mas rende uma boa grana.'],
+   p:[{k:'rob',n:'Banco do Povo',txt:'🏦 Arrombe o cofre do Banco do Povo (Roubar)'},{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🚨 Fuja pro esconderijo no morro!'}]},
+  {h:14,n:'Rumo ao Corcovado',x:-290,z:-238,t:120,r:15000,
+   i:'Dona Marta (rádio): "Me encontra no Cristo!" ✝️',
+   c:['Dona Marta (rádio)|Loko, aqui é a Marta, repórter. Tenho provas de que o Barão compra a polícia.','Dona Marta (rádio)|Me encontra no Cristo Redentor, no alto do Corcovado. Vem de carro!'],
+   p:[{k:'ir',x:-575,z:-250,car:1,txt:'✝️ Suba o Corcovado de carro até o Cristo'}]},
+  {h:15,auto:1,n:'Emboscada no Cristo',x:CR.x+10,z:CR.z-12,t:200,r:20000,ini:{x:CR.x+16,z:CR.z,n:7,r0:8,r1:18,hp:55},
+   i:'Dona Marta: "É uma armadilha!" 💀',
+   c:['Dona Marta|Eu avisei... é uma armadilha do Barão! Atira neles, Loko!'],
+   p:[{k:'mata',txt:'💀 Elimine os capangas aos pés do Cristo'}]},
+  {h:16,n:'Entrega na Barra',x:300,z:150,t:100,r:15000,
+   i:'Dona Marta: "Entregue as provas, rápido!" 📦',
+   c:['Dona Marta|Valeu por me salvar! Preciso entregar cópias das provas a três contatos da Zona Oeste. Rápido!'],
+   p:[[520,150],[770,60],[410,-210]].map(([x,z],i)=>({k:'ir',x,z,car:1,txt:`📦 Entrega ${i+1}/3 (de carro!)`}))},
+  {h:17,n:'O Grande Assalto',x:110,z:56,t:300,r:50000,reviver:'Banco Central',
+   i:'Dona Marta: "O cofre do Banco Central!" 🏦',
+   c:['Dona Marta|O Barão guarda a fortuna no Banco Central. Se a gente limpar o cofre, ele perde o poder.','Dona Marta|É arriscado, Loko. Mas é agora ou nunca.'],
+   p:[{k:'rob',n:'Banco Central',txt:'🏦 Arrombe o cofre do Banco Central (Roubar)'},{k:'ir',x:DES.x,z:DES.z,limpa:1,txt:'🚨 Fuja pro esconderijo no morro!'}]},
+  {h:18,n:'Compras de Guerra',x:-150,z:60,t:200,r:10000,
+   i:'Dona Marta: "Se arme pesado!" 🕶️',
+   c:['Dona Marta|Com essa grana toda, vai no Depósito do Zé, a oeste do morro, e se arme pesado.','Dona Marta|O Barão vem com tudo. A batalha final está próxima.'],
+   p:[{k:'ir',x:MER.x,z:MER.z,txt:'🕶️ Vá ao Depósito do Zé (oeste do morro)'}]},
+  {h:19,n:'O Cerco do Barão',x:-100,z:-10,t:300,r:40000,
+   i:'Barão (rádio): "Mandei o Caveirão!" 🚨',
+   c:['Barão (rádio)|Você roubou o MEU dinheiro, moleque! Mandei o Caveirão e metade da polícia!','Barão (rádio)|Não existe lugar nesse Rio onde você possa se esconder!'],
+   p:[{k:'fug',e:4,txt:'🚨 Sobreviva ao ataque do Barão (4★)'}]},
+  {h:20,n:'O Confronto com o Barão',x:MX,z:MZ+14,t:300,r:150000,ini:{x:MX,z:MZ+4,n:9,r0:12,r1:22,hp:55,boss:320},
+   i:'Barão: "Você mexeu com a pessoa errada!" 👑',
+   c:['Barão|Você mexeu com a pessoa errada, moleque!','Tio Zé|É agora, Loko! Pelo morro!'],
+   f:['Barão|Impossível... eu só obedecia ordens... do Senador...','Dona Marta (rádio)|Senador Aurélio Cardoso? Então era ELE o chefão de tudo!','|O Barão caiu. Mas o verdadeiro vilão ainda estava na sombra...'],
+   p:[{k:'mata',txt:'👑 Derrote o Barão e seus capangas'}]},
+  {h:21,n:'O Telefone do Barão',x:MX-14,z:MZ+14,t:480,r:30000,reviver:'Delegacia',
+   i:'Dona Marta: "Roube o livro-caixa da Delegacia!" 🚔',
+   c:['Dona Marta (rádio)|Achei o celular do Barão. Tem mensagens do Senador Aurélio.','Dona Marta (rádio)|Ele quer derrubar o morro pra construir o Hotel Cristal. A polícia é dele.','Dona Marta (rádio)|Preciso do livro-caixa guardado na Delegacia da Zona Norte. Rouba de lá!'],
+   p:[{k:'rob',n:'Delegacia',txt:'🚔 Roube o livro-caixa da Delegacia (Zona Norte)'},{k:'fug',e:3,txt:'🚨 Fuja da polícia do Senador'}]},
+  {h:22,auto:1,n:'Rumo ao Porto',x:REDA.x,z:REDA.z,t:240,r:8000,
+   i:'Dona Marta: "Vá ao Porto!" ⚓',
+   c:['Dona Marta (rádio)|O livro-caixa confirma: o Senador contrabandeia armas pelo Porto.','Dona Marta (rádio)|Vai pro Porto, no extremo leste. Vem de carro!'],
+   p:[{k:'ir',x:PORTO.x-70,z:PORTO.z,car:1,txt:'⚓ Vá de carro até o Porto (extremo leste)'}]},
+  {h:23,auto:1,n:'Contrabando no Porto',x:PORTO.x-70,z:PORTO.z,t:240,r:20000,ini:{x:PORTO.x,z:PORTO.z,n:8,r0:10,r1:45,hp:60},
+   i:'Capanga: "Ninguém passa!" 💀',
+   c:['Capanga|Esse carregamento é do Senador! Ninguém passa!'],
+   p:[{k:'mata',txt:'💀 Elimine os contrabandistas do Senador'}]},
+  {h:24,n:'O Sequestro',x:REDA.x,z:REDA.z,t:200,r:30000,
+   i:'Dona Marta: "Sequestraram o Tio Zé!" 🚓',
+   c:['Dona Marta|Loko... o Senador sequestrou o Tio Zé!','Dona Marta|Ele tá num comboio rumo à Serra Alta. Destrói as escoltas antes que cheguem!'],
+   p:[{k:'cacar',n:5,txt:'🚓 Destrua 5 escoltas do comboio'}]},
+  {h:25,auto:1,n:'A Subida da Serra',x:-557,z:-1085,t:480,r:10000,
+   i:'Dona Marta: "Rumo ao Hotel Cristal!" 🏔️',
+   c:['Dona Marta (rádio)|O comboio sumiu pela serra. O destino é o Hotel Cristal, no alto da montanha.','Dona Marta (rádio)|É um caminho longo, de carro. Boa sorte!'],
+   p:[{k:'ir',x:HOTEL.x,z:HOTEL.z+34,car:1,txt:'🏔️ Suba a serra de carro até o Hotel Cristal'}]},
+  {h:26,auto:1,n:'Cerco ao Hotel',x:HOTEL.x,z:HOTEL.z+60,t:300,r:25000,ini:{x:HOTEL.x,z:HOTEL.z+25,n:10,r0:8,r1:35,hp:60},
+   i:'Senador (rádio): "Seguranças!" 💀',
+   c:['Senador (rádio)|Quem diria... o moleque do morro chegou até aqui. Seguranças!'],
+   p:[{k:'mata',txt:'💀 Elimine os seguranças do hotel'}]},
+  {h:27,auto:1,n:'Libertar o Tio Zé',x:HOTEL.x,z:HOTEL.z+45,t:420,r:100000,
+   i:'Dona Marta: "Liberte o Tio Zé!" 🔓',
+   c:['Dona Marta (rádio)|O cativeiro deve ser dentro do hotel. Entra e liberta o Tio Zé!','Tio Zé|Sobrinho, o Senador guarda todas as provas num cofre. Se a gente pegar, ele cai!'],
+   p:[{k:'ir',x:HOTEL.x-18,z:HOTEL.z-6,txt:'🔓 Chegue ao cativeiro, dentro do hotel',msg:'Tio Zé: "Sobrinho! Eu sabia que você vinha!" 🥹'},{k:'rob',n:'Cofre do Senador',txt:'💰 Arrombe o cofre do Senador (provas!)'},{k:'fug',e:3,txt:'🚨 Fuja do hotel com o Tio Zé!'}]},
+  {h:28,auto:1,n:'O Fim do Senador',x:HOTEL.x+20,z:HOTEL.z+45,t:420,r:300000,ini:{x:HOTEL.x,z:HOTEL.z+25,n:10,r0:8,r1:30,hp:60,boss:450},
+   i:'Senador: "Você é só um moleque de morro!" 👑',
+   c:['Senador|Você é só um moleque de morro... Acha que pode me derrubar?','Tio Zé|Dá o troco, Loko! Pelo morro!'],
+   f:['Senador|Não... meu hotel... meu poder...','Dona Marta|As provas estão na imprensa! O Senador foi preso e o morro está salvo!','Tio Zé|Você é o orgulho da família, sobrinho!','|E assim, Loko virou lenda: o rei do morro que salvou o Rio. FIM. 🌴'],
+   p:[{k:'mata',txt:'👑 Derrote o Senador e a guarda dele'}]}
+];
+const HISTN=MISSOES.filter(q=>q.h).length;
+const PONTOS=[],ROUBOS=[],RES=[],tetos=[],VIAS=[],FAIXAS=[],BANCOS=[],GUARDAS=[],GIROS=[];
+
+// ===== SAVE =====
+let S={};
+try{S=JSON.parse(localStorage.getItem('rioloko3'))||{}}catch(e){}
+const temSave=S.grana!=null;
+let grana=1500;
+if(temSave)grana=S.grana;
+else try{grana=Math.max(1500,JSON.parse(localStorage.getItem('rioloko')).grana||0)}catch(e){}
+const mun=ARMAS.map((w,i)=>S.mun&&S.mun[i]>0?S.mun[i]:0);
+const casas=(Array.isArray(S.casas)?S.casas:[]).filter(id=>id==='galpao'||IMOVEIS.some(i=>i.id===id));
+const donos=(Array.isArray(S.donos)?S.donos:[]).filter(o=>o&&TIPOS[o.t]&&!TIPOS[o.t].oculto);
+const hist=(Array.isArray(S.hist)?S.hist:[]).filter(n=>Number.isInteger(n));
+let achou=!!S.achou,visto=!!S.visto,arma=S.arma>0&&mun[S.arma]>0?S.arma:0;
+if(!casas.includes('loko'))casas.unshift('loko');
+let roupa=Number.isInteger(S.roupa)&&S.roupa>=0&&S.roupa<ROUPAS.length?S.roupa:0,lar=typeof S.lar==='string'?S.lar:'loko';
+const mobs=ITENS.map((_,i)=>S.mobs&&S.mobs[i]>0?S.mobs[i]|0:0),MOB={};
+if(S.mob&&typeof S.mob==='object'){for(const id in S.mob)if(Array.isArray(S.mob[id]))MOB[id]=Array.from({length:NSLOT},(_,k)=>Number.isInteger(S.mob[id][k])&&S.mob[id][k]>=0&&S.mob[id][k]<ITENS.length?S.mob[id][k]:-1)}
+else{mobs[1]=1;mobs[3]=1;MOB.loko=[3,-1,1,-1,-1,-1]}
+for(let i=0;i<ITENS.length;i++){let u=0;for(const id in MOB)MOB[id]=MOB[id].map(v=>v===i&&++u>mobs[i]?-1:v)}
+const uso=i=>Object.values(MOB).reduce((a,L)=>a+L.filter(v=>v===i).length,0);
+const pct=()=>Math.round(hist.length/HISTN*100);
+const posSalva=S.pos&&Number.isFinite(S.pos.x)&&Number.isFinite(S.pos.z)?S.pos:null;
+let iniciado=false;
+const salvar=()=>{try{localStorage.setItem('rioloko3',JSON.stringify({grana,mun,arma,donos,casas,hist,achou,visto,mobs,mob:MOB,roupa,lar,pos:iniciado?{x:J.x,z:J.z}:S.pos}))}catch(e){}};
+
+// ===== TERRENO E COLISÃO =====
+const altura=(x,z)=>{
+  let y=0;
+  for(const q of HILLS){
+    const d=Math.max(0,Math.hypot(x-q[0],z-q[1])-q[4]),r=q[2]-q[4];
+    if(d<r)y+=q[3]*(1+Math.cos(Math.PI*d/r))/2;
+  }
+  return y;
+};
+const GR={};
+function solido(x0,x1,z0,z1,top){
+  const s=[x0,x1,z0,z1,top];
+  for(let i=Math.floor((x0-3)/24);i<=Math.floor((x1+3)/24);i++)
+    for(let j=Math.floor((z0-3)/24);j<=Math.floor((z1+3)/24);j++)(GR[i+','+j]||(GR[i+','+j]=[])).push(s);
+  return s;
+}
+const bloqueado=(x,z,r,ymin=-1)=>{
+  const L=GR[Math.floor(x/24)+','+Math.floor(z/24)];
+  return !!L&&L.some(s=>s[4]>ymin&&x>s[0]-r&&x<s[1]+r&&z>s[2]-r&&z<s[3]+r);
+};
+const livre=(x,z,r)=>RES.every(q=>Math.hypot(x-q[0],z-q[1])>q[2]+r);
+const naRua=(x,z,m=5.4)=>VIAS.some(q=>q.v?(Math.abs(x-q.r)<m&&z>q.a-m&&z<q.b+m):(Math.abs(z-q.r)<m&&x>q.a-m&&x<q.b+m));
+const naFaixa=(x,z)=>FAIXAS.some(f=>x>f[0]&&x<f[1]&&z>f[2]&&z<f[3]);
+const dPath=(x,z)=>{let r=1e9;for(let i=0;i<ESC.length-1;i++)r=Math.min(r,dSeg(x,z,ESC[i][0],ESC[i][1],ESC[i+1][0],ESC[i+1][1]));return r};
+const dEstr=(x,z)=>{let r=1e9;for(const P of [ESTR,ESTR2,ESTR3])for(let i=0;i<P.length-1;i++)r=Math.min(r,dSeg(x,z,P[i][0],P[i][1],P[i+1][0],P[i+1][1]));return r};
+function piso0(x,z){ // chão com degraus da escadaria
+  let bd=1e9,bi=0,bt=0;
+  for(let i=0;i<ESC.length-1;i++){
+    const ax=ESC[i][0],az=ESC[i][1],dx=ESC[i+1][0]-ax,dz=ESC[i+1][1]-az,t=lim(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);
+    if(d<bd){bd=d;bi=i;bt=t}
+  }
+  if(bd>2)return altura(x,z);
+  const ax=ESC[bi][0],az=ESC[bi][1],bx=ESC[bi+1][0],bz=ESC[bi+1][1],n=Math.ceil(Math.hypot(bx-ax,bz-az)/1.25),k=Math.min(n-1,Math.floor(bt*n));
+  return altura(ax+(bx-ax)*k/n,az+(bz-az)*k/n)+.25;
+}
+
+const PISOS=[]; // lajes e rampas caminháveis [x0,x1,z0,z1,ya,yb,eixo]: a altura vai de ya (lado menor) a yb (lado maior)
+function pisoMais(x,z,ya){
+  let b=piso0(x,z);
+  for(const f of PISOS){
+    if(x<f[0]||x>f[1]||z<f[2]||z>f[3])continue;
+    const t=f[6]==='z'?(z-f[2])/(f[3]-f[2]):f[6]==='x'?(x-f[0])/(f[1]-f[0]):0,h=f[4]+(f[5]-f[4])*t;
+    if(h<=ya+1.1&&h>b)b=h;
+  }
+  return b;
+}
+function laje(x0,x1,z0,z1,yy,bx0,bx1,bz0,bz1,cor){ // laje com buraco pra escada
+  for(const [a,b,c,d] of [[x0,x1,z0,bz0],[x0,x1,bz1,z1],[x0,bx0,bz0,bz1],[bx1,x1,bz0,bz1]]){
+    if(b-a<.05||d-c<.05)continue;
+    mf('box',cor,b-a,.4,d-c,(a+b)/2,yy-.2,(c+d)/2);
+    PISOS.push([a,b,c,d,yy,yy,'z']);
+  }
+}
+function rampa(x0,x1,z0,z1,ya,yb,eixo,cor){ // escada de degraus
+  PISOS.push([x0,x1,z0,z1,ya,yb,eixo]);
+  const L=eixo==='z'?z1-z0:x1-x0,n=Math.max(2,Math.round(Math.abs(yb-ya)/.45));
+  for(let i=0;i<n;i++){
+    const t=(i+.5)/n,hh=ya+(yb-ya)*t;
+    if(eixo==='z')mf('box',cor,x1-x0,.3,L/n+.05,(x0+x1)/2,hh-.15,z0+L*t);
+    else mf('box',cor,L/n+.05,.3,z1-z0,x0+L*t,hh-.15,(z0+z1)/2);
+  }
+}
+const AGUAS=[[-205,-95,-425,-355,.12],[-790,-690,30,90,.12]]; // lagos e piscinas: [x0,x1,z0,z1,altura da água]
+const nivel=(x,z)=>{
+  if(z>238)return .1;
+  for(const a of AGUAS)if(x>a[0]&&x<a[1]&&z>a[2]&&z<a[3])return a[4];
+  return null;
+};
+const hy=()=>J.y-altura(J.x,J.z);
+function nadar(dt){
+  const u=jogador.userData,r=stick.y?1:.35,s=Math.sin(tempo*7*r+.3);
+  u.b[0].rotation.x=-1.7+s*1.4;u.b[1].rotation.x=-1.7-s*1.4;
+  u.p[0].rotation.x=Math.sin(tempo*16*r)*.5;u.p[1].rotation.x=-u.p[0].rotation.x;
+  jogador.rotation.x+=(1.2-jogador.rotation.x)*Math.min(1,dt*8);
+}
+
+const cTerra=(x,z)=>{
+  if(x>1060&&z>90&&z<224)return 0x8f8f8f;
+  if(z>224)return 0xd9bf86;
+  if(z>185)return 0xf2d68a;
+  if(z>155)return 0xcfcfcf;
+  if(Math.hypot(x-MX,z-MZ)<142)return 0x8a6d4b;
+  if(Math.hypot(x+150,z+390)<62||Math.hypot(x+740,z-60)<58)return 0xe3d3a1;
+  const a=altura(x,z);
+  if(Math.hypot(x-SK.x,z-SK.z)<46)return 0xd5dbe0;
+  if(a>70)return 0x8d8d84;
+  if(a>3)return 0x3f7d3a;
+  if(x>-47&&x<320&&z>-300)return 0xb5b5b5;
+  if(x>=320&&z>-290)return 0xa9c78d;
+  return 0x5cab4a;
+};
+function terreno(cx,cz,w,h,sx,sz){
+  const g=new THREE.PlaneGeometry(w,h,sx,sz);
+  g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,cs=[],cc=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)+cx,z=p.getZ(i)+cz,n=.93+(Math.sin(x*.37)+Math.sin(z*.41)+Math.sin((x+z)*.23))*.025;
+    p.setXYZ(i,x,altura(x,z),z);
+    cc.setHex(cTerra(x,z));
+    cs.push(cc.r*n,cc.g*n,cc.b*n);
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));
+  g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
+}
+for(const cx of [-1200,-600,0,600,1200])for(const [cz,h] of [[0,600],[-500,400],[-900,400],[-1300,400],[-1700,400]])terreno(cx,cz,600,h,cx||cz?100:150,cx||cz?(h>500?100:66):150);
+
+// mar com ondas animadas
+const marTex=(()=>{
+  const c=document.createElement('canvas'),k=c.getContext('2d');
+  c.width=c.height=128;
+  k.fillStyle='#1e88d8';k.fillRect(0,0,128,128);
+  k.strokeStyle='#6cc0f5';k.lineWidth=3;
+  for(let i=0;i<5;i++){k.beginPath();for(let x=0;x<=128;x+=4)k.lineTo(x,12+i*24+5*Math.sin(x/128*12.566+i));k.stroke()}
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(215,68);
+  return t;
+})();
+const mar=new THREE.Mesh(new THREE.PlaneGeometry(3400,1100),new THREE.MeshLambertMaterial({map:marTex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+mar.rotation.x=-Math.PI/2;
+mar.position.set(0,.1,785);
+scene.add(mar);
+mf('box',0x5cab4a,6000,.1,4400,0,-.3,-900);  // horizonte
+mf('box',0xffffff,3000,.06,2.5,0,.13,233.5); // espuma
+capa(0xffffff,3);
+mf('esf',0x6b5b4b,110,200,110,150,0,300);    // Pão de Açúcar
+mf('esf',0x4f7a3a,70,90,70,40,0,330);
+mf('esf',0x5d5a52,90,150,70,-700,0,310);     // Pedra da Gávea
+for(let x=-1500;x<=1500;x+=90)mf('cone',0x3f6b3a,rnd(70,110),rnd(60,110),rnd(70,110),x,25,-1870);
+
+// ===== RUAS E FAIXAS DE PEDESTRES =====
+function via(v,r,a,b){
+  VIAS.push({v,r,a,b});
+  if(v){mf('box',0x44464c,10,.1,b-a,r,.01,(a+b)/2);mf('box',0xffd54a,.3,.1,b-a,r,.04,(a+b)/2)}
+  else{mf('box',0x44464c,b-a,.1,10,(a+b)/2,.01,r);mf('box',0xffd54a,b-a,.1,.3,(a+b)/2,.04,r)}
+}
+[-40,50,140,230].forEach(x=>via(1,x,-696,152));
+[320,410,500,590,680,770,860,950,1040,1130,1220,1310,1400].forEach(x=>via(1,x,-285,152));
+[-210,-120,-30,60].forEach(z=>via(0,z,-46,1300));
+via(0,150,XMIN,XMAX);  // avenida da orla
+via(0,105,XMIN,-46);   // avenida oeste
+via(0,-250,-295,-46);   // estrada do Cosme Velho
+via(0,-560,-45,235);via(0,-660,-45,235); // serra
+capa(0x44464c,1);capa(0xffd54a,2);
+function zebra(x,z,v){
+  for(let i=-2;i<=2;i++)v?mf('box',0xf4f4f4,.9,.06,3.2,x+i*1.9,.08,z):mf('box',0xf4f4f4,3.2,.06,.9,x,.08,z+i*1.9);
+  FAIXAS.push(v?[x-5,x+5,z-1.8,z+1.8]:[x-1.8,x+1.8,z-5,z+5]);
+}
+for(const V of VIAS.filter(q=>q.v))for(const H of VIAS.filter(q=>!q.v)){
+  if(V.r<H.a+8||V.r>H.b-8||H.r<V.a+8||H.r>V.b-8)continue;
+  for(const s of [-1,1]){zebra(V.r,H.r+s*8,1);zebra(V.r+s*8,H.r,0)}
+}
+capa(0xf4f4f4,6);
+
+function estrada(P){ // estrada de serra em degraus de asfalto
+  for(let i=0;i<P.length-1;i++){
+    const ax=P[i][0],az=P[i][1],bx=P[i+1][0],bz=P[i+1][1],L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/6),yw=Math.atan2(bx-ax,bz-az);
+    for(let k=0;k<n;k++){
+      const x0=ax+(bx-ax)*k/n,z0=az+(bz-az)*k/n,x1=ax+(bx-ax)*(k+1)/n,z1=az+(bz-az)*(k+1)/n,h0=altura(x0,z0),h1=altura(x1,z1);
+      mf('box',0x3a3d42,8,.3,L/n+.6,(x0+x1)/2,(h0+h1)/2+.1,(z0+z1)/2,yw,-Math.atan2(h1-h0,L/n));
+    }
+  }
+}
+estrada(ESTR);estrada(ESTR2);estrada(ESTR3);
+
+// calçadão de Copacabana (pedras de ondas)
+{
+  const c=document.createElement('canvas'),k=c.getContext('2d');
+  c.width=c.height=256;
+  k.fillStyle='#efe9da';k.fillRect(0,0,256,256);
+  k.fillStyle='#2b2b2b';
+  for(let i=0;i<4;i++){
+    k.beginPath();
+    for(let x=0;x<=256;x+=4)k.lineTo(x,i*64+8+10*Math.sin(x/256*Math.PI*4));
+    for(let x=256;x>=0;x-=4)k.lineTo(x,i*64+34+10*Math.sin(x/256*Math.PI*4));
+    k.closePath();k.fill();
+  }
+  k.strokeStyle='rgba(0,0,0,.10)';k.lineWidth=1;
+  for(let i=0;i<=256;i+=8){k.beginPath();k.moveTo(i,0);k.lineTo(i,256);k.stroke();k.beginPath();k.moveTo(0,i);k.lineTo(256,i);k.stroke()}
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(200,2);
+  t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(3000,30),new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  p.rotation.x=-Math.PI/2;
+  p.position.set(0,.07,170);
+  scene.add(p);
+}
+mf('box',0xd9d4c4,3000,.25,.7,0,.14,155.4);
+mf('box',0xd9d4c4,3000,.25,.7,0,.14,184.6);
+capa(0xd9d4c4,4);
+for(let x=XMIN+10;x<XMAX;x+=30){ // postes e bancos
+  mf('cil',0x333333,.25,5,.25,x,2.5,157);
+  mf('esf',0xfff2a8,.8,.8,.8,x,5.2,157);
+  if(((x-XMIN-10)/30|0)%2===0)mf('box',0x7a4b2a,2.6,.45,.9,x+9,.5,160.5);
+}
+for(let x=XMIN+60;x<XMAX;x+=80){ // quiosques
+  const c=pick(CORES);
+  mf('box',0xf5f5f5,3.2,2.4,3.2,x,1.2,189);
+  mf('cone',c,5,1.4,5,x,3.1,189,.39);
+  solido(x-1.6,x+1.6,187.4,190.6,2.4);
+}
+
+// ===== CONSTRUTORES =====
+function placa(t,x,y,z,w,fundo,ry){
+  const c=document.createElement('canvas');
+  c.width=256;c.height=64;
+  const k=c.getContext('2d');
+  k.fillStyle=fundo;k.fillRect(0,0,256,64);
+  k.strokeStyle='#fff';k.lineWidth=4;k.strokeRect(2,2,252,60);
+  k.fillStyle='#fff';k.font='bold 30px sans-serif';k.textAlign='center';k.textBaseline='middle';
+  k.fillText(t,128,34,236);
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  p.position.set(x,y,z);
+  p.rotation.y=ry;
+  scene.add(p);
+  return p;
+}
+function casa(x,z,w,d,h,cor,o){ // prédio oco com porta aberta (+z, ou -z se o.n)
+  const y=altura(x,z),t=.5,g=o.g||3.4,n=o.n?-1:1,zf=z+n*d/2,zb=z-n*d/2;
+  const par=(a,b,c,e,y0,y1)=>{
+    const x0=Math.min(a,b),x1=Math.max(a,b),z0=Math.min(c,e),z1=Math.max(c,e);
+    mf('box',cor,x1-x0,y1-y0,z1-z0,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+    if(y0<y+1)solido(x0,x1,z0,z1,y1);
+  };
+  par(x-w/2,x+w/2,zb-t/2,zb+t/2,y-.6,y+h);
+  par(x-w/2,x-w/2+t,zb,zf,y-.6,y+h);
+  par(x+w/2-t,x+w/2,zb,zf,y-.6,y+h);
+  par(x-w/2,x-g/2,zf-t/2,zf+t/2,y-.6,y+h);
+  par(x+g/2,x+w/2,zf-t/2,zf+t/2,y-.6,y+h);
+  par(x-g/2,x+g/2,zf-t/2,zf+t/2,y+2.8,y+h);
+  mf('box',o.piso||0x8d8d8d,w-.4,.12,d-.4,x,y+.06,z);
+  capa(o.piso||0x8d8d8d,3);
+  // acabamento: rodapé, batentes, cornija, degrau e janelas
+  const fr=o.fr||0xf4efe6,dk=o.dk||0x6b5b4b,vd=o.vid||0x5fa8d8,sp=.08,fc=zf+n*(t/2+sp),bc=zb-n*(t/2+sp);
+  mf('box',dk,w+.4,.9,.16,x,y+.45,bc);
+  for(const s of [-1,1]){
+    mf('box',dk,.16,.9,d+.4,x+s*(w/2+sp),y+.45,z);
+    mf('box',dk,(w-g)/2+.2,.9,.16,x+s*(w+g)/4,y+.45,fc);
+    mf('box',fr,.5,2.9,.5,x+s*(g/2+.05),y+1.45,fc+n*.04);
+    mf('box',fr,.5,.4,d+.5,x+s*(w/2+sp+.1),y+h-.2,z);
+  }
+  mf('box',fr,g+1.2,.4,.6,x,y+3,fc+n*.06);
+  mf('box',fr,w+.5,.4,.5,x,y+h-.2,bc);
+  mf('box',fr,w+.5,.4,.5,x,y+h-.2,fc);
+  mf('box',0xcdbfa8,g+1,.08,1.3,x,y+.04,zf+n*.9);
+  if(!o.sem){
+    const jw=o.jw||1.5,jh=o.jh||1.4,fh=o.fh||5.2,rows=Math.max(1,Math.round(h/fh)),sw=(jw+1.9)*1.6;
+    const jan=(px,py,pz,lat)=>{
+      if(lat){mf('box',fr,.18,jh+.4,jw+.4,px,py,pz);mf('box',vd,.3,jh,jw,px,py,pz);mf('box',fr,.5,.14,jw+.8,px,py-jh/2-.2,pz)}
+      else{mf('box',fr,jw+.4,jh+.4,.18,px,py,pz);mf('box',vd,jw,jh,.3,px,py,pz);mf('box',fr,jw+.8,.14,.5,px,py-jh/2-.2,pz)}
+    };
+    for(let k=0;k<rows;k++){
+      const py=y+1.9+k*fh;
+      for(let a=x-w/2+2.6;a<x+w/2-2;a+=sw){
+        if(Math.abs(a-x)>g/2+1.5||(k>0&&!o.sfr))jan(a,py,fc,0);
+        jan(a,py,bc,0);
+      }
+      for(let c=Math.min(zb,zf)+3;c<Math.max(zb,zf)-2;c+=sw)for(const s of [-1,1])jan(x+s*(w/2+sp),py,c,1);
+    }
+  }
+  if(o.toldo){ // toldo listrado na frente
+    for(let k=0,xx=x-w/2+1;xx<x+w/2;k++,xx+=2){
+      const c=k%2?0xffffff:o.toldo;
+      mf('box',c,2,.12,2.4,xx,y+3.75,fc+n*1.2);
+      mf('box',c,2,.5,.1,xx,y+3.5,fc+n*2.4);
+    }
+  }
+  let te;
+  if(o.tel){ // telhado de quatro águas
+    te=new THREE.Group();scene.add(te);
+    m('box',o.teto||0xaa4433,w+1.2,.4,d+1.2,x,y+h+.2,z,te);
+    m('pir',o.teto||0xaa4433,w+1.8,o.tel,d+1.8,x,y+h+.4+o.tel/2,z,te);
+  }else{
+    te=new THREE.Group();scene.add(te);
+    m('box',o.teto||0xaa4433,w+.8,.5,d+.8,x,y+h+.25,z,te);
+    if(!o.sem)m('cil',0x9aa5b1,2.2,1.6,2.2,x+w*.28,y+h+1.3,z-d*.2,te);
+  }
+  tetos.push({te,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
+  if(o.placa){const sw=Math.min(w*.8,16);placa(o.placa,x,y+h+.5+sw/8,zf+n*.4,sw,o.fundo,n>0?0:Math.PI)}
+}
+function mov(c,sx,sy,sz,x,z){ // móvel com colisão
+  const y=altura(x,z);
+  mf('box',c,sx,sy,sz,x,y+sy/2+.1,z);
+  solido(x-sx/2,x+sx/2,z-sz/2,z+sz/2,y+sy);
+}
+function ponto(x,z,tipo,cor,ref){
+  const p={x,z,tipo,ref,o:m('cil',cor,3.5,.2,3.5,x,altura(x,z)+.2,z)};
+  capa(cor,5);
+  PONTOS.push(p);
+  return p;
+}
+function roubo(n,x,z,min,max,e,cd,al,crack,y0=0){
+  ROUBOS.push({n,x,z,min,max,e,cd,al,crack:crack||0,y0,t:0,o:m('box',0xffd000,.7,.7,.7,x,altura(x,z)+2.6+y0,z)});
+}
+function arvore(x,z){
+  const y=altura(x,z);
+  mf('cil',0x8b5a2b,.7,4,.7,x,y+2,z);
+  mf('esf',0x2e9e4f,3.4,2.6,3.4,x,y+4.6,z);
+  mf('esf',0x4fcf6e,2.2,1.7,2.2,x,y+5.7,z);
+  solido(x-.4,x+.4,z-.4,z+.4,y+4);
+}
+function pessoa(camisa,calca){
+  const g=new THREE.Group(),pele=pick([0xffdbac,0xf1c27d,0xc68642,0x8d5524,0x5c3a21]),u=g.userData;
+  u.cam=m('box',camisa,.9,.9,.5,0,1.25,0,g);
+  m('box',0x2a2a2a,.92,.18,.52,0,.84,0,g);
+  m('esf',pele,.7,.7,.7,0,2.05,0,g);
+  u.cab=m('box',pick([0x111111,0x3b2a1a,0x8a5a2b,0xd9b44a]),.74,.26,.74,0,2.32,-.04,g);
+  m('box',0x111111,.4,.08,.1,0,2.1,.32,g);
+  u.b=[-.57,.57].map(x=>{const q=new THREE.Group();q.position.set(x,1.65,0);g.add(q);m('box',pele,.2,.8,.2,0,-.4,0,q);return q});
+  u.p=[-.23,.23].map(x=>{
+    const q=new THREE.Group();
+    q.position.set(x,.8,0);
+    g.add(q);
+    m('box',calca,.32,.8,.32,0,-.4,0,q);
+    return q;
+  });
+  sombra(g,1.3,1.3);
+  scene.add(g);
+  return g;
+}
+function carro(x,z,a,cor,t){
+  const g=new THREE.Group(),T=TIPOS[t],L=T.l,H=T.h;
+  if(T.tanque){
+    m('box',cor,2.6,1.1,L,0,1.3,0,g);
+    for(const s of [-1.6,1.6])m('box',0x2b2b2b,.9,1,L+.4,s,.6,0,g);
+    m('cil',cor,2.4,.9,2.4,0,2.3,-.4,g);
+    m('box',0x2b2b2b,.35,.35,3.6,0,2.4,1.9,g);
+    sombra(g,4,L+.6);
+  }else{
+    m('box',cor,2.2,.8,L,0,.9,0,g);
+    m('box',cor,2,H,L*.5,0,1.3+H/2,-.3,g);
+    m('box',0x223344,2.05,H*.62,L*.38,0,1.3+H*.55,-.3,g);
+    m('box',0x223344,1.7,H*.62,L*.55,0,1.3+H*.55,-.3,g);
+    m('box',0xffffaa,1.8,.2,.1,0,1,L/2,g);
+    m('box',0xcc2222,1.8,.2,.1,0,1,-L/2,g);
+    for(const i of [-1.1,1.1])for(const k of [L*.3,-L*.3])m('cil',0x111111,1,.4,1,i,.5,k,g).rotation.z=Math.PI/2;
+    sombra(g,2.6,L+.5);
+  }
+  scene.add(g);
+  return {x,z,a,v:0,mesh:g,roubado:false,t,cor,vmax:T.v,ac:T.ac,blind:T.blind||1,canhao:T.tanque?1:0};
+}
+function posCarro(c){
+  const s=Math.sin(c.a)*2,k=Math.cos(c.a)*2;
+  c.mesh.position.set(c.x,altura(c.x,c.z),c.z);
+  c.mesh.rotation.set(-Math.atan2(altura(c.x+s,c.z+k)-altura(c.x-s,c.z-k),4),c.a,0,'YXZ');
+}
+function piscina(cx,cz,w,d,y){ // piscina de verdade: dá pra nadar
+  mf('box',0xe8e4da,w+3,.12,d+3,cx,y+.06,cz);
+  mf('box',0x4cc9f0,w,.1,d,cx,y+.14,cz);
+  capa(0x4cc9f0,2);
+  for(const q of [-1,1]){mf('box',0xffffff,w+.8,.18,.4,cx,y+.2,cz+q*(d/2+.2));mf('box',0xffffff,.4,.18,d+.8,cx+q*(w/2+.2),y+.2,cz)}
+  for(let i=0;i<2;i++){mf('box',0xffffff,.8,.35,2,cx-w/2+2+i*2.2,y+.3,cz+d/2+1.6);mf('box',0xff7f50,.8,.12,.9,cx-w/2+2+i*2.2,y+.5,cz+d/2+1.2)}
+  AGUAS.push([cx-w/2,cx+w/2,cz-d/2,cz+d/2,y+.19]);
+}
+function imovel(im){
+  const n=im.porta,y=altura(im.x,im.z),zf=im.z+(n?-1:1)*im.d/2;
+  im.y0=y;
+  if(im.stark)stark(im);
+  else casa(im.x,im.z,im.w,im.d,im.h,im.cor,{n,g:3.2,teto:im.teto||0x7a3b2e,piso:0xd9c7a0,tel:im.h<7?2.6:3.4,placa:im.placa,fundo:im.fundo});
+  if(im.pool)piscina(im.x+im.w/2+8.5,im.z,12,7.5,y);
+  if(!im.loko&&!im.stark){
+    const pz=zf+(n?-.4:.4),ry=n?Math.PI:0;
+    im.s1=placa('À VENDA',im.x,y+im.h+1.4,pz,5,'#c1121f',ry);
+    im.s2=placa('SUA CASA',im.x,y+im.h+1.4,pz,5,'#2a9d8f',ry);
+  }
+  im.pt=ponto(im.x,im.z,'casa',0xff4fd8,im);
+}
+function stark(im){ // mansão do Tony Stark no topo da montanha
+  const x=im.x,z=im.z,y=im.y0,w=im.w,d=im.d,h=im.h,F=5.4,zf=z+d/2;
+  casa(x,z,w,d,h,0xf4f6f8,{g:8,teto:0x15181d,piso:0x20252b,fr:0x15181d,dk:0x15181d,vid:0x69d2ff,jw:2.8,jh:3.4,fh:F,sfr:1,placa:'STARK',fundo:'#8b0000'});
+  const A=x-w/2+.5,B=x+w/2-.5,C=z-d/2+.25,D=z+d/2-.25;
+  laje(A,B,C,D,y+F,x+10,x+15,z-5,z+8,0x2a2f36);
+  rampa(x+10,x+15,z-5,z+8,y+F,y,'z',0x9aa0a6);
+  mf('cil',0x15181d,7,.5,7,x,y+h-3.4,zf+.45,0,Math.PI/2);  // reator arc na fachada
+  mf('cil',0x9ff8ff,5,.6,5,x,y+h-3.4,zf+.52,0,Math.PI/2);
+  mf('cil',0xffffff,2,.7,2,x,y+h-3.4,zf+.58,0,Math.PI/2);
+  mf('cil',0x15181d,9,.05,9,x,y+.15,z);mf('cil',0x9ff8ff,6,.05,6,x,y+.18,z);mf('cil',0xffffff,2.4,.05,2.4,x,y+.21,z); // reator no piso do salão
+  for(let i=0;i<3;i++){ // laboratório no 2º andar: armaduras e bancada
+    const p=pessoa(0xb30000,0xd4a017);
+    p.position.set(x-10+i*3.2,y+F+.5,z-8.8);p.scale.set(1.2,1.2,1.2);
+    mf('box',0x444444,1.6,.5,1.6,x-10+i*3.2,y+F+.25,z-8.8);
+  }
+  mf('box',0x2a2f36,12,1,2.4,x-5,y+F+.5,z+2);mf('cil',0x9ff8ff,2,.2,2,x-5,y+F+1.1,z+2);mf('box',0x111111,3,1.6,.2,x-5,y+F+2,z+2.8);
+  for(let i=0;i<4;i++){ // garagem com supercarros
+    const c=carro(x-w/2-9+(i%2)*6.5,z+(i<2?-1:6.5),i%2?.3:-.3,[0xff2200,0xffc400,0x6a00f4,0x1d1f24][i],4+(i%2));
+    posCarro(c);solido(c.x-2,c.x+2,c.z-2.6,c.z+2.6,2.2);
+  }
+  casa(x-w/2-9,z+3,17,14,5,0x20252b,{n:0,g:13,teto:0x15181d,piso:0x3a3f47,fr:0x15181d,dk:0x15181d,vid:0x69d2ff,jw:2.4,jh:1.8});
+  mov(0x20252b,6,1.2,1.4,x-12,z+7);for(let i=0;i<3;i++){mf('cil',0xb30000,.7,.9,.7,x-13.5+i*1.5,y+.6,z+8.5);mf('box',pick(CORES),.3,.6,.3,x-14+i*2,y+1.9,z+7)} // bar
+  mf('esf',0x9ff8ff,2.6,2.6,2.6,x-5,y+F+3.3,z+2);                                       // globo holográfico
+  mf('box',0xd4a017,1,.6,1,x+8,y+F+.3,z-8);mf('box',0xd4a017,.3,2.6,.3,x+8,y+F+1.8,z-8,0,.5);mf('box',0xd4a017,.3,.3,2,x+8,y+F+3.2,z-7.2);mf('box',0xb30000,.6,.3,.6,x+8,y+F+3.2,z-6.1); // Dum-E
+  piscina(x+w/2+11,z+2,16,9,y);
+  mf('cil',0x444a52,16,.3,16,x-30,y+.15,z-26);mf('box',0xffffff,1,.06,6,x-32,y+.33,z-26);mf('box',0xffffff,1,.06,6,x-28,y+.33,z-26);mf('box',0xffffff,4,.06,1,x-30,y+.33,z-26); // heliponto
+  const hel=new THREE.Group(),rot=new THREE.Group();
+  m('esf',0xc1121f,3.4,3,6,0,1.8,0,hel);m('box',0xc1121f,.8,.8,6,0,2.2,-5,hel);m('box',0x222222,.2,.2,5,-1.4,.3,0,hel);m('box',0x222222,.2,.2,5,1.4,.3,0,hel);
+  m('box',0x222222,12,.1,.5,0,3.6,0,rot);m('box',0x222222,.5,.1,12,0,3.6,0,rot);hel.add(rot);
+  hel.position.set(x-30,y+.3,z-26);scene.add(hel);GIROS.push(rot);solido(x-33,x-27,z-29,z-23,y+3);
+  estrada([[SK.x+21,SK.z+64],[SK.x+6,SK.z+34],[SK.x,SK.z+16]]);
+  for(const [dx,dz] of [[-18,-16],[18,-16],[24,14],[-24,-6],[8,26],[-8,26]])arvore(x+dx,z+dz);
+}
+function predio(x,z,w,d,h,cor){
+  mf('box',cor,w,h,d,x,h/2,z);
+  mf('box',0xdedede,w+.4,.5,d+.4,x,h+.25,z);
+  for(let y=3.5;y<h-1;y+=4)mf('box',(y/4|0)%2?0x335577:0x4a6f94,w+.2,1.5,d+.2,x,y,z);
+  mf('cil',0x999999,3,2.2,3,x+w*.2,h+1.4,z+d*.2);
+  solido(x-w/2,x+w/2,z-d/2,z+d/2,h);
+}
+function casinha(x,z,w,d,h){
+  mf('box',pick(COR_F),w,h,d,x,h/2,z);
+  mf('pir',pick([0xb5523b,0x8d3b2e,0x6d4c41,0x4a5568]),w+1.6,2.6,d+1.6,x,h+1.3,z);
+  mf('box',0x553322,1.1,2,.15,x+rnd(-2,2),1,z+d/2+.05);
+  for(const s of [-1,1]){mf('box',0xf4efe6,1.5,1.5,.12,x+s*w*.3,2.3,z+d/2+.04);mf('box',0x88ccff,1.1,1.1,.2,x+s*w*.3,2.3,z+d/2+.05)}
+  solido(x-w/2,x+w/2,z-d/2,z+d/2,h+2.4);
+}
+function banco(x,z,nome,txt,loot,seg,crack,e,cd,hp,dmg){
+  casa(x,z,26,18,5.5,0xeadfcf,{placa:txt,fundo:'#1b4332',g:5,teto:0x2d6a4f,fr:0xf2efe6,vid:0x3b6ea5,jw:1.8,jh:1.7});
+  const y=altura(x,z),zf=z+9;
+  for(const q of [-11,-7,7,11]){mf('cil',0xf2efe6,1.3,5,1.3,x+q,y+2.5,zf+1.6);solido(x+q-.65,x+q+.65,zf+.95,zf+2.25,5)}
+  mf('box',0xf2efe6,25,.5,3.4,x,y+5.25,zf+1.5);
+  mf('box',0xd6d0c2,23,.22,1.5,x,y+.11,zf+3.4);
+  mf('box',0xcfc8b8,21,.2,1,x,y+.3,zf+3);
+  mov(0x6b4423,9,1.2,1.4,x-7,z+2.5);
+  mov(0x6b4423,9,1.2,1.4,x+7,z+2.5);
+  pessoa(0xaa0000,0x222222).position.set(x-7,0,z+.4);
+  pessoa(0x0000aa,0x222222).position.set(x+7,0,z+.4);
+  mf('box',0x555a60,12,4.5,2.4,x,2.25,z-7.7);
+  mf('box',0xffd000,3.4,3.4,.3,x,2,z-6.4);
+  solido(x-6,x+6,z-8.9,z-6.5,4.5);
+  roubo(nome,x,z-4.6,loot,loot,e,cd,'🚨 ALARME! Cofre arrombado!',crack);
+  BANCOS.push({x,z,n:nome,seg,hp,dmg});
+}
+function loja(nome,x,z,n,cor,fh,min,max,e,cd){
+  casa(x,z,14,12,4.5,cor,{n,placa:nome.toUpperCase(),fundo:'#'+fh.toString(16).padStart(6,'0'),g:3.6,teto:fh,toldo:fh,jw:2.2,jh:1.6});
+  const s=n?1:-1,v=pessoa(0xffffff,0x333333);
+  mov(0x8b6b4a,12,2.2,.8,x,z+s*5.4);
+  for(let i=0;i<9;i++)mf('box',pick(CORES),.9,.8,.5,x-5.2+i*1.3,altura(x,z)+2.7,z+s*5.4);
+  mov(0x6b4423,5,1.2,1.4,x+2.5,z+s*3);
+  mov(0x2ecc71,1,2,5,x-5.5,z);
+  v.position.set(x+2.5,0,z+s*4.7);
+  v.rotation.y=n?Math.PI:0;
+  roubo(nome,x+2.5,z+s*2.4,min,max,e,cd,'"Leva só o troco, pelo amor de Deus!" 🛒');
+}
+function armaria(x,z,n){
+  casa(x,z,14,12,4.5,0xb08968,{n,placa:'ARMARIA',fundo:'#9d0208',g:3.6,teto:0x6f1d1b,toldo:0x9d0208,jw:2.2,jh:1.6});
+  for(let i=0;i<6;i++)mf('box',0x222222,.2,.2,2.2,x-5+i*2,altura(x,z)+2.6,z+(n?5.6:-5.6));
+  mov(0x444444,8,1.2,1.2,x,z+(n?3.5:-3.5));
+  const v=pessoa(0x222222,0x111111);
+  v.position.set(x,0,z+(n?5:-5));
+  v.rotation.y=n?Math.PI:0;
+  ponto(x,z,'loja',0x00ff88);
+}
+  // ===== RESERVAS (lugares que as casas aleatórias não ocupam) =====
+RES.push([MX,MZ,30],[DES.x,DES.z,22],[-55,-4,14],[TIO.x,TIO.z,10],[-60,-22,7],[185,-45,16],[GALPAO.x,GALPAO.z,34],[265,20,34],[MER.x,MER.z,14],
+  [-150,-390,72],[-740,60,72],[-300,88,18],[-480,92,12],[CR.x,CR.z,40],[1000,42,24],[1190,160,100],[HOTEL.x,HOTEL.z,75],[-1380,42,46],[SK.x,SK.z,70],[1440,150,30],[-30,172,16]);
+IMOVEIS.forEach(im=>RES.push([im.x,im.z,14]));
+MISSOES.forEach(q=>{if(q.x<-47&&q.z>-300&&q.z<60)RES.push([q.x,q.z,7])});
+
+// ===== CIDADE (estilo Rio: prédios baixos, torres só no centro) =====
+const ESP={'5,15':1,'95,15':1,'185,15':1,'5,-75':1,'95,-75':1,'185,-75':1,'5,105':1,'95,105':1,'185,105':1,'5,-165':1,'95,-165':1,'185,-165':1};
+for(const cx of [5,95,185,265])for(const cz of [-255,-165,-75,15,105])for(const dx of [-17,17])for(const dz of [-17,17]){
+  if(dz>0&&ESP[cx+','+cz])continue;
+  const x=cx+dx,z=cz+dz;
+  if(!livre(x,z,15))continue;
+  const w=Math.min(rnd(18,26),cx===265?24:99),d=rnd(18,26),centro=Math.hypot(x-140,z+120)<100;
+  predio(x,z,w,d,centro?rnd(26,48):Math.random()<.3?rnd(15,24):rnd(7,14),pick(CORES));
+}
+// bairros a leste
+const ESPE={'455,15':1,'455,-75':1,'635,15':1,'725,-165':1,'545,15':1};
+for(const cx of [365,455,545,635,725,815,905,995,1085,1175,1265,1355,1445])for(const cz of [-255,-165,-75,15,105]){
+  const pred=Math.random()<.25;
+  for(const dx of [-24,0,24])for(const dz of [-24,0,24]){
+    if(dz>0&&ESPE[cx+','+cz])continue;
+    const x=cx+dx+rnd(-2,2),z=cz+dz+rnd(-2,2);
+    if(!livre(x,z,12)||bloqueado(x,z,6))continue;
+    if(pred)predio(x,z,rnd(14,18),rnd(14,18),rnd(12,28),pick(CORES));
+    else casinha(x,z,rnd(9,12),rnd(8,10),rnd(3.4,4.6));
+  }
+}
+// bairros a oeste
+for(let x=-1460;x<-310;x+=27)for(const z of [78,132]){
+  const xx=x+rnd(-3,3),zz=z+rnd(-3,3);
+  if(!livre(xx,zz,12)||bloqueado(xx,zz,6))continue;
+  casinha(xx,zz,rnd(9,12),rnd(8,10),rnd(3.4,4.6));
+}
+for(let x=-290;x<-60;x+=27){
+  const xx=x+rnd(-3,3),zz=132+rnd(-3,3);
+  if(!livre(xx,zz,12)||bloqueado(xx,zz,6))continue;
+  casinha(xx,zz,rnd(9,12),rnd(8,10),rnd(3.4,4.6));
+}
+// prédios na orla (leste e oeste)
+for(const [a,b] of [[-1470,-330],[330,1470]])for(let x=a;x<b;x+=34){
+  const xx=x+rnd(-3,3),zz=128+rnd(-2,2);
+  if(!livre(xx,zz,16)||bloqueado(xx,zz,8))continue;
+  predio(xx,zz,rnd(16,22),rnd(14,18),rnd(14,34),pick(CORES));
+}
+// casas espalhadas em todo lugar
+for(let i=0,n=0;i<4000&&n<260;i++){
+  const x=rnd(XMIN+20,XMAX-20),z=rnd(-1400,140);
+  if(altura(x,z)>.3||naRua(x,z,12)||!livre(x,z,14)||Math.hypot(x-MX,z-MZ)<160||bloqueado(x,z,8))continue;
+  casinha(x,z,rnd(9,12),rnd(8,10),rnd(3.4,4.6));
+  n++;
+}
+// Maracanã
+mf('cil',0xf1f1f1,56,11,44,265,5.5,20);
+mf('cil',0xc1121f,58,1.2,46,265,9.5,20);
+mf('cil',0x2f8f3a,44,.3,32,265,11.1,20);
+solido(237,293,-2,42,11);
+placa('MARACANÃ',265,14,43.5,16,'#1d3557',0);
+
+// ===== LOJAS, BANCOS E SERVIÇOS =====
+[['Mercadinho',5,45,0,0xf6e58d,0xd62828,3000,6000,2,100],
+ ['Padaria Pão Quente',5,-45,0,0xf4d58d,0xb5523b,1500,3000,1,90],
+ ['Farmácia Saúde',5,135,0,0xe8f5e9,0x2a9d8f,2500,4500,1,100],
+ ['Joalheria Brilho',95,135,0,0xf3e5f5,0x6a1b9a,9000,16000,2,200],
+ ['Conveniência 24h',185,135,0,0xfff3e0,0xef6c00,2000,4000,1,90],
+ ['Padaria Carioca',185,-135,0,0xfbe9c6,0xa44a3f,1500,3000,1,90],
+ ['Supermercado Zona Sul',95,-135,0,0xe3f2fd,0x1565c0,6000,11000,2,160],
+ ['Mercadão do Norte',455,-45,0,0xfff8e1,0xc62828,3000,6000,2,110],
+ ['Loja do Povo',635,45,0,0xf1f8e9,0x2e7d32,2000,4000,1,90],
+ ['Padaria da Vila',725,-135,0,0xfbe9c6,0x6d4c41,1500,3000,1,90],
+ ['Bar do Zé',-480,92,0,0xffe0b2,0x4e342e,1200,2500,1,90]
+].forEach(a=>loja(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]));
+banco(95,42,'Banco Central','BANCO CENTRAL',250000,4,8,4,600,95,8);
+banco(455,42,'Banco Carioca','BANCO CARIOCA',100000,3,6,3,420,80,7);
+banco(-300,88,'Banco do Povo','BANCO DO POVO',25000,2,4,3,300,60,6);
+banco(1000,42,'Delegacia','DELEGACIA',20000,3,5,3,300,85,7);
+// Banco Estelar: 3 andares, cofre no último (lado oeste do mapa)
+const BE={x:-1380,z:42};
+{
+  const x=BE.x,z=BE.z,y=altura(x,z),w=38,d=26,F=6,zf=z+d/2,mp=(c,sx,sy,sz,px,pz,fl)=>mf('box',c,sx,sy,sz,px,y+fl+sy/2+.2,pz);
+  casa(x,z,w,d,F*3+.4,0xe9e4d8,{placa:'BANCO ESTELAR',fundo:'#10172a',g:7,teto:0x10172a,fh:F,fr:0xd8c27a,vid:0x2b4a7a,jw:2,jh:2.2});
+  for(const q of [-15,-10,10,15]){mf('cil',0xf2efe6,1.6,F-.6,1.6,x+q,y+(F-.6)/2,zf+1.8);solido(x+q-.8,x+q+.8,zf+1,zf+2.6,F)}
+  mf('box',0xd8c27a,36,.6,3.8,x,y+F-.3,zf+1.6);
+  mf('box',0xd6d0c2,32,.2,1.6,x,y+.1,zf+3.7);
+  mf('box',0xc9c2b1,30,.2,1.1,x,y+.3,zf+3.1);
+  const A=x-w/2+.5,B=x+w/2-.5,C=z-d/2+.25,D=z+d/2-.25,pc=0xcfc9b8,es=0x8a8f98;
+  laje(A,B,C,D,y+F,x+12.5,x+18,z-6,z+10,pc);
+  laje(A,B,C,D,y+2*F,x-18,x-12.5,z-6,z+10,pc);
+  rampa(x+12.5,x+18,z-6,z+10,y+F,y,'z',es);
+  rampa(x-18,x-12.5,z-6,z+10,y+2*F,y+F,'z',es);
+  mov(0x6b4423,8,1.2,1.4,x-8,z+3);mov(0x6b4423,10,1.2,1.4,x+5,z+3);
+  mf('box',0x7a1f2b,4,.05,10,x,y+.15,z+7);
+  mf('box',0x5b4a3a,14,3,3,x,y+1.5,z-10.7);solido(x-7,x+7,z-12.25,z-9.2,3);
+  mf('box',0x5b4a3a,14,3,3,x,y+F+1.5,z-10.7);
+  for(let i=0;i<4;i++){mp(0x7b5a3a,3,.9,1.6,x-9+i*5.5,z+2,F);mp(0x222222,1.1,.8,.1,x-9+i*5.5,z+1.4,F+.9)}
+  mf('box',0x555a60,14,5,3,x,y+2*F+2.5,z-10.7);
+  mf('box',0xffd000,4,4,.3,x,y+2*F+2.2,z-9);
+  for(let i=0;i<8;i++)for(let j=0;j<3;j++)mf('box',(i+j)%2?0xb0b6bc:0x8b9097,.5,.9,1.2,x+18,y+2*F+.8+j*1.05,z-9+i*1.5);
+  roubo('Banco Estelar',x,z-7.4,1500000,1500000,5,1500,'🚨 ALARME GERAL! O cofre do Estelar foi arrombado! 💰',15,2*F);
+  BANCOS.push({x,z,n:'Banco Estelar',seg:0});
+  [[-8,3,0],[6,-3,0],[-2,-8,0],[-10,-8,1],[0,1,1],[9,-9,1],[-12,4,1],[-12,-8,2],[-6,-3,2],[6,-4,2],[13,-8,2],[0,4,2]].forEach(([dx,dz,f])=>GUARDAS.push({x:x+dx,z:z+dz,y0:f*F}));
+}
+armaria(95,-45,0);armaria(-55,-4,0);armaria(215,171,1);armaria(5,-135,0);armaria(545,45,0);
+// Concessionária
+casa(185,39,40,24,5.5,0xf1f5f9,{placa:'CONCESSIONÁRIA',fundo:'#1d3557',g:14,teto:0x457b9d,piso:0xcfd8e3});
+[[172,33,.3,0xff2200,4],[185,31,0,0x2f6bff,3],[198,33,-.3,0xffc400,2]].forEach(([x,z,a,cor,t])=>{
+  const c=carro(x,z,a,cor,t);
+  posCarro(c);
+  solido(x-2,x+2,z-2.6,z+2.6,2.2);
+});
+ponto(185,40,'conc',0x00e5ff);
+// Loja de Móveis
+casa(-30,172,16,12,4.8,0xf3e6d3,{n:1,placa:'MÓVEIS LOKÃO',fundo:'#8d5a2b',g:3.6,teto:0x8d5a2b,toldo:0x8d5a2b,jw:2.2,jh:1.6});
+[[1,-35],[3,-30],[5,-25.6]].forEach(([i,px])=>{const g=new THREE.Group();ITENS[i].mk(g);g.position.set(px,.1,176);g.rotation.y=Math.PI;scene.add(g)});
+mov(0x6b4423,5,1.2,1.4,-27.5,169);
+pessoa(0x8d5a2b,0x222222).position.set(-27.5,0,167.4);
+ponto(-30,171,'moveis',0xffa500);
+// Imobiliária
+casa(185,-45,22,12,5,0xf5e6c8,{placa:'IMOBILIÁRIA LOKO',fundo:'#bc6c25',g:4.5,teto:0xbc6c25,toldo:0xbc6c25,jw:2.2,jh:1.6});
+mov(0x6b4423,7,1.2,1.4,185,-49);
+pessoa(0x1d3557,0x111111).position.set(185,0,-50.8);
+ponto(185,-45,'imob',0xffd000);
+// Casas à venda e galpão
+IMOVEIS.forEach(imovel);
+casa(GALPAO.x,GALPAO.z,44,26,7,0x9aa5b1,{g:12,teto:0x546a7b,piso:0x6b7280});
+GALPAO.s1=placa('GALPÃO À VENDA',GALPAO.x,9.4,GALPAO.z+13.4,14,'#c1121f',0);
+GALPAO.s2=placa('SEU GALPÃO',GALPAO.x,9.4,GALPAO.z+13.4,14,'#2a9d8f',0);
+GALPAO.pt=ponto(GALPAO.x,GALPAO.z-3,'galpao',0xffd000,GALPAO);
+GALPAO.vagas=[];
+for(const zz of [-95,-88.5])for(let i=0;i<6;i++)GALPAO.vagas.push([245.5+i*6.6,zz,0]);
+// Depósito do Zé (mercado clandestino)
+casa(MER.x,MER.z,16,12,4.5,0x2b2b2b,{placa:'DEPÓSITO DO ZÉ',fundo:'#333333',g:3.6,teto:0x1a1a1a,piso:0x444444});
+mov(0x555555,8,1.2,1.2,MER.x,MER.z-3.5);
+pessoa(0x330033,0x111111).position.set(MER.x,0,MER.z-5);
+ponto(MER.x,MER.z,'mercado',0xff00ff);
+// Desmanche do Seu Zé
+mf('box',0x555555,24,.1,18,DES.x,.05,DES.z);
+capa(0x555555,1);
+mf('box',0x8a8f98,24,2.4,.4,DES.x,1.2,DES.z-9);
+solido(DES.x-12,DES.x+12,DES.z-9.2,DES.z-8.8,2.4);
+mf('box',0x8a8f98,.4,2.4,18,DES.x-12,1.2,DES.z);
+solido(DES.x-12.2,DES.x-11.8,DES.z-9,DES.z+9,2.4);
+[[-6,-4,0xb5523b],[-3,4,0x6d6d6d],[5,-3,0x2a7f62]].forEach(([dx,dz,c],i)=>mf('box',c,2.2,1,4.4,DES.x+dx,.6,DES.z+dz,i*1.1));
+placa('DESMANCHE DO ZÉ',DES.x,5.5,DES.z-8.9,10,'#6d4c41',0);
+// Campinho
+mf('box',0x2f8f3a,40,.1,24,-110,.05,75);
+capa(0x2f8f3a,1);
+for(const x of [-130,-90]){
+  for(const z of [71,79])mf('cil',0xffffff,.3,3,.3,x,1.5,z);
+  mf('box',0xffffff,.3,.3,8.3,x,3,75);
+}
+
+// ===== PORTO (leste) =====
+for(let ix=0;ix<6;ix++)for(const z of [100,122,180,202]){
+  if((ix+(z>150?1:0))%4===3)continue;
+  const x=1110+ix*32,hh=Math.random()<.4?2:1;
+  for(let k=0;k<hh;k++)mf('box',pick([0xc0392b,0x2980b9,0x27ae60,0xf39c12,0x7f8c8d,0x8e44ad]),12,3.2,3.4,x,1.6+k*3.2,z);
+  solido(x-6,x+6,z-1.7,z+1.7,hh*3.2);
+}
+for(const x of [1150,1230]){mf('box',0xd9a441,2.2,34,2.2,x,17,214);mf('box',0xd9a441,2,2,30,x,34,200)}
+mf('box',0x7a6a55,14,1.2,70,1130,.3,255); // píer
+mf('box',0x2b3a55,18,10,100,1190,2,300);  // navio
+mf('box',0x8a8f98,16,.6,96,1190,7.3,300);
+mf('box',0xf2f2f2,12,9,14,1190,12,325);
+mf('cil',0xc0392b,4,8,4,1190,19,325);
+for(let i=0;i<6;i++)mf('box',pick([0xc0392b,0x2980b9,0x27ae60,0xf39c12]),8,3.2,12,1190+(i%2?3.8:-3.8),9.2,262+Math.floor(i/2)*14);
+
+// ===== ÁREA DA HISTÓRIA (norte): serra, vila, lago e Mansão do Barão =====
+function muro(x0,x1,z0,z1,h){mf('box',0xf2f2f2,x1-x0,h,z1-z0,(x0+x1)/2,h/2,(z0+z1)/2);solido(x0,x1,z0,z1,h)}
+muro(65,125,-626,-624,3);
+muro(64,66,-626,-574,3);
+muro(124,126,-626,-574,3);
+muro(65,90,-576,-574,3);
+muro(100,125,-576,-574,3);
+casa(95,-600,36,20,9,0xf3ede0,{placa:'MANSÃO DO BARÃO',fundo:'#3a0ca3',g:6,teto:0x3a0ca3,piso:0xcfc6b0});
+mov(0x2f3640,6,3,2,95,-607);
+mf('box',0xffd000,2.4,2.4,.3,95,1.7,-605.8);
+mov(0x8b5a2b,5,1,2,84,-596);
+mov(0x8b5a2b,5,1,2,106,-596);
+roubo('Cofre do Barão',95,-603.5,50000,50000,3,600,'🚨 O alarme da mansão disparou! 💰',6);
+mf('box',0x4cc9f0,8,.2,6,71,.08,-600); // piscina
+capa(0x4cc9f0,2);
+mf('box',0x2b8bd8,110,.2,70,-150,.08,-390); // lagos
+mf('box',0x2b8bd8,100,.2,60,-740,.08,60);
+capa(0x2b8bd8,2);
+for(let i=0;i<8;i++)for(const s of [-1,1]){ // vila na estrada
+  const x=50+s*14,z=-340-i*22,w=rnd(8,11),d=rnd(8,11),h=rnd(4,6);
+  mf('box',pick(COR_F),w,h,d,x,h/2,z);
+  mf('box',0xb5523b,w+.8,.6,d+.8,x,h+.3,z);
+  solido(x-w/2,x+w/2,z-d/2,z+d/2,h+.6);
+}
+
+// ===== HOTEL CRISTAL (Serra Alta) =====
+{
+  const H=HOTEL,y=altura(H.x,H.z);
+  casa(H.x,H.z,60,30,12,0xf8f8f8,{placa:'HOTEL CRISTAL',fundo:'#0b3d91',g:9,teto:0x0b3d91,piso:0xe0e0e0});
+  for(const s of [-1,1]){mf('box',0xf0f0f0,8,28,8,H.x+s*34,y+14,H.z-8);solido(H.x+s*34-4,H.x+s*34+4,H.z-12,H.z-4,28)}
+  mf('box',0x4cc9f0,22,.2,10,H.x-34,y+.1,H.z+40);
+  capa(0x4cc9f0,2);
+  mf('box',0x555a60,12,5,2.4,H.x,y+2.5,H.z-12.5);
+  mf('box',0xffd000,3.4,3.4,.3,H.x,y+2,H.z-11.2);
+  solido(H.x-6,H.x+6,H.z-13.7,H.z-11.3,5);
+  roubo('Cofre do Senador',H.x,H.z-9,100000,100000,4,600,'🚨 O cofre do Senador foi arrombado! 💰',8);
+  pessoa(0xffffff,0x2f855a).position.set(H.x-18,y,H.z-6);
+}
+
+// ===== CORCOVADO E CRISTO REDENTOR =====
+{
+  const y=altura(CR.x,CR.z),b=0xfaf9f4,sb=0xe3e0d4,pd=0xb0aca0,X=CR.x,Z=CR.z,y0=y+12.2;
+  mf('cil',0xbdb7a6,40,.4,40,X,y+.2,Z);                   // mirante
+  capa(0xbdb7a6,2);
+  mf('box',pd,19,1.2,19,X,y+.8,Z);                          // degraus do pedestal
+  mf('box',0xa49f92,15,1.2,15,X,y+2,Z);
+  mf('box',0x9a968a,11,8.4,11,X,y+6.8,Z);                   // pedestal
+  mf('box',pd,12.4,.8,12.4,X,y+11.8,Z);                     // cornija
+  mf('tron',b,9,14,9,X,y0+7,Z);                             // túnica afunilada
+  mf('tron',b,6.2,8,6.2,X,y0+18,Z);                         // tronco
+  for(let i=0;i<8;i++){const q=i*Math.PI/4;mf('box',sb,.5,12,.5,X+Math.sin(q)*3.8,y0+6.5,Z+Math.cos(q)*3.8)} // dobras do manto
+  mf('box',b,3.6,2.6,8,X,y0+21.8,Z);                        // ombros
+  for(const q of [-1,1]){
+    mf('box',b,2.6,2.8,9,X,y0+21.8,Z+q*8.2);                // braços abertos
+    mf('box',b,2.2,2.2,9,X,y0+21.6,Z+q*16.8);
+    mf('box',sb,2.2,3.2,7,X,y0+19.8,Z+q*9.5);               // mangas caídas
+    mf('box',b,1.5,2.2,1.5,X,y0+21.4,Z+q*21.6);             // mãos
+  }
+  mf('cil',b,2.4,2,2.4,X,y0+23.8,Z);                        // pescoço
+  mf('esf',b,3.8,4.8,3.6,X,y0+26.2,Z);                      // cabeça
+  mf('esf',sb,4,2,3.8,X-.5,y0+28,Z);                        // cabelo
+  mf('box',sb,.6,1.1,.7,X+1.8,y0+26,Z);                     // nariz
+  for(const q of [-.9,.9])mf('box',0x6b6b66,.2,.3,.6,X+1.75,y0+27,Z+q);
+  solido(X-7,X+7,Z-7,Z+7,y+12);
+  placa('CRISTO REDENTOR',X+16,y+3.5,Z,10,'#1d3557',Math.PI/2);
+}
+
+// ===== FAVELA (organizada, com becos e escadaria) =====
+for(let i=0;i<ESC.length-1;i++){ // degraus
+  const ax=ESC[i][0],az=ESC[i][1],bx=ESC[i+1][0],bz=ESC[i+1][1],n=Math.ceil(Math.hypot(bx-ax,bz-az)/1.25),yw=Math.atan2(bx-ax,bz-az);
+  for(let k=0;k<n;k++){
+    const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,y=altura(x,z);
+    mf('box',k%2?0xc9c9c9:0xaaaaaa,4,.5,1.3,x,y,z,yw);
+    if(k%2===0)for(const s of [-2.2,2.2])mf('box',0xf0e6d8,.4,1.1,2.5,x+Math.cos(yw)*s,y+.5,z-Math.sin(yw)*s,yw);
+  }
+}
+function aberta(x,z){ // casa aberta: dá pra entrar e roubar
+  casa(x,z,8,8,3.4,pick(COR_F),{g:2.8,teto:0x7a3b2e,piso:0x777777});
+  mov(0x3a86ff,3,.8,1.8,x-2,z-2.4);
+  mf('box',0xffd000,.8,.8,.8,x+2.2,altura(x,z)+.5,z-2.8);
+  RES.push([x,z,9]);
+  roubo('Casa',x+1.5,z-2.4,600,2500,1,150,'"Era o dinheiro do gás!" 🏠');
+}
+[[-186,-118],[-154,-118],[-170,-98],[-230,20],[-160,30],[-110,32]].forEach(p=>aberta(p[0],p[1]));
+function barraco(x,z){
+  const w=rnd(6.2,7.6),d=rnd(6.2,7.6),hs=[altura(x-w/2,z-d/2),altura(x+w/2,z-d/2),altura(x-w/2,z+d/2),altura(x+w/2,z+d/2)];
+  const lo=Math.min(...hs),hi=Math.max(...hs),h0=hi-lo+3.2;
+  mf('box',pick(COR_F),w,h0,d,x,lo-.3+h0/2,z);
+  let topo=lo-.3+h0,ww=w,dd=d,xx=x,zz=z;
+  for(let i=Math.random()*3|0;i>0;i--){ // andares empilhados
+    ww=Math.max(4,ww-rnd(0,1.2));dd=Math.max(4,dd-rnd(0,1.2));xx+=rnd(-.5,.5);zz+=rnd(-.5,.5);
+    mf('box',pick(COR_F),ww,3,dd,xx,topo+1.5,zz);
+    topo+=3;
+  }
+  mf('box',0x777777,ww+.4,.3,dd+.4,xx,topo+.15,zz);
+  topo+=.3;
+  if(Math.random()<.6)mf('cil',0x2266dd,1.5,1.3,1.5,xx+ww*.2,topo+.65,zz+dd*.2);
+  if(Math.random()<.3){mf('cil',0x999999,.12,1.8,.12,xx-ww*.25,topo+.9,zz-dd*.2);mf('cil',0xeeeeee,1.1,.15,1.1,xx-ww*.25,topo+1.8,zz-dd*.2)}
+  mf('box',0x553322,1.1,2,.15,x+rnd(-1.5,1.5),altura(x,z+d/2)+1,z+d/2+.05);
+  mf('box',0x88ccff,1,1,.15,x+rnd(-2,2),altura(x,z+d/2)+2.3,z+d/2+.05);
+  solido(x-w/2,x+w/2,z-d/2,z+d/2,topo);
+}
+for(let gi=0,gx=-300;gx<=-20;gx+=9,gi++)for(let gj=0,gz=-300;gz<=40;gz+=9,gj++){
+  if(gi%4===3||gj%5===4)continue; // becos
+  const x=gx+rnd(-.5,.5),z=gz+rnd(-.5,.5),d=Math.hypot(x-MX,z-MZ);
+  if(d>158||d<30||x>-52||x<-292||z<-292||naRua(x,z,9))continue;
+  if(Math.random()>(d<125?.88:.5)||dPath(x,z)<6||!livre(x,z,5))continue;
+  barraco(x,z);
+}
+// Cristo Loko (topo do morro)
+{
+  const ch=altura(MX,MZ);
+  mf('box',0xdddddd,8,3,8,MX,ch+1.5,MZ);
+  mf('box',0xffffff,3,14,3,MX,ch+10,MZ);
+  mf('box',0xffffff,24,2.4,2.4,MX,ch+14,MZ);
+  mf('esf',0xffffff,3.4,3.4,3.4,MX,ch+18.2,MZ);
+  solido(MX-4,MX+4,MZ-4,MZ+4,ch+3);
+}
+
+// ===== ÁRVORES, COQUEIROS, GUARDA-SÓIS =====
+for(let i=0;i<110;i++){
+  const x=rnd(-290,290),z=rnd(-290,150);
+  if(naRua(x,z,9)||Math.hypot(x-MX,z-MZ)<135||Math.hypot(x+110,z-75)<28||!livre(x,z,3)||bloqueado(x,z,3))continue;
+  arvore(x,z);
+}
+for(let i=0;i<40;i++){
+  const x=rnd(-290,-40),z=rnd(-290,40),d=Math.hypot(x-MX,z-MZ);
+  if(d<35||d>120||dPath(x,z)<7||!livre(x,z,3)||bloqueado(x,z,3))continue;
+  arvore(x,z);
+}
+for(let i=0,n=0;i<9000&&n<650;i++){ // mata e morros
+  const x=rnd(XMIN+10,XMAX-10),z=rnd(-1480,150),a=altura(x,z);
+  if(a<3&&Math.random()>.1)continue;
+  if(naRua(x,z,9)||Math.hypot(x-MX,z-MZ)<150||Math.hypot(x-CR.x,z-CR.z)<26||dEstr(x,z)<9||!livre(x,z,3)||bloqueado(x,z,3))continue;
+  arvore(x,z);
+  n++;
+}
+for(let x=XMIN+8;x<XMAX;x+=18){
+  mf('cil',0xa0703a,.5,6,.5,x,3,183);
+  for(let a=0;a<6;a++)mf('box',0x2e8b3a,.6,.15,3.4,x+Math.sin(a*1.047)*1.5,5.9,183+Math.cos(a*1.047)*1.5,a*1.047);
+  solido(x-.3,x+.3,182.7,183.3,6);
+}
+for(let i=0;i<140;i++){
+  const x=rnd(XMIN+10,XMAX-10),z=rnd(196,224);
+  mf('cil',0xffffff,.15,2.4,.15,x,1.2,z);
+  mf('cone',pick(CORES),3.2,1,3.2,x,2.7,z);
+}
+fundir();
+
+// ===== ESTADO =====
+const J={x:posSalva?lim(posSalva.x,XMIN,XMAX):112,z:posSalva?lim(posSalva.z,ZMIN,ZMAX):158,y:0,a:Math.PI,vida:100,col:0,carro:null};
+function sortear(min,max,c=J,ped){ // ponto livre em volta de c
+  for(let i=0;i<40;i++){
+    const a=rnd(0,6.283),r=rnd(min,max),x=c.x+Math.sin(a)*r,z=c.z+Math.cos(a)*r;
+    if(x>XMIN+10&&x<XMAX-10&&z>ZMIN+10&&z<222&&!bloqueado(x,z,2.5)&&(!ped||(!naRua(x,z,6)&&livre(x,z,0))))return {x,z};
+  }
+  return {x:c.x+3,z:c.z+3};
+}
+const jogador=pessoa(0xffdd00,0x1e40af);
+jogador.rotation.order='YXZ';
+function vestir(i){ // troca a roupa do Loko
+  const r=ROUPAS[i]||ROUPAS[0],u=jogador.userData;
+  u.cam.material=mat(r[1]);u.cab.material=mat(r[3]);
+  u.p.forEach(q=>q.children[0].material=mat(r[2]));
+}
+vestir(roupa);
+const ATORES={'Tio Zé':pessoa(0xffffff,0x2f855a),'Dona Marta':pessoa(0xd62828,0x222222),'Barão':pessoa(0x7a0000,0x111111),'Senador':pessoa(0x1d3557,0x111111),'Capanga':pessoa(0x111111,0x550000),'Dona Neide':pessoa(0xff66aa,0x663399)};
+for(const k in ATORES)ATORES[k].visible=false;
+const carros=[],policia=[],tiros=[],tirosIni=[],parts=[];
+const peds=Array.from({length:16},()=>({...sortear(6,60,J,1),a:rnd(0,6.28),t:0,tonto:0,medo:0,liso:0,hp:30,mesh:pessoa(pick(CORES),pick([0x333333,0x224488,0x883322]))}));
+function ruas(n,nMov){ // carros parados e andando pelas ruas
+  for(let i=0,tent=0;i<n&&tent<800;tent++){
+    const q=pick(VIAS),an=i<nMov,dir=Math.random()<.5?1:-1,core=Math.random()<.7;
+    const lo=q.v?(core?Math.max(q.a+12,-350):q.a+12):(core?Math.max(q.a+12,-100):q.a+12),hi=q.v?(core?Math.min(q.b-12,160):q.b-12):(core?Math.min(q.b-12,400):q.b-12);
+    if(hi<=lo)continue;
+    const p=rnd(lo,hi),off=an?(q.v?-2.6*dir:2.6*dir):(Math.random()<.5?-4.6:4.6);
+    const x=q.v?q.r+off:p,z=q.v?p:q.r+off;
+    if(bloqueado(x,z,2.5)||VIAS.some(w=>w.v!==q.v&&(w.v?(Math.abs(x-w.r)<10&&z>w.a&&z<w.b):(Math.abs(z-w.r)<10&&x>w.a&&x<w.b))))continue;
+    const c=carro(x,z,q.v?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),pick(CORES),Math.random()*3|0);
+    if(an)c.ia={v:q.v,dir,r:q.r,vel:rnd(8,13),min:q.a+8,max:q.b-8};
+    carros.push(c);
+    i++;
+  }
+}
+ruas(56,30);
+// ===== BICHOS: gaivotas, cachorros e capivaras =====
+const bichos=[];
+function bicho(t,x,z){
+  const g=new THREE.Group();
+  if(t==='gaivota'){
+    m('box',0xffffff,.5,.4,1.2,0,0,0,g);m('box',0xf4a300,.15,.15,.4,0,.05,.75,g);
+    const asas=[-1,1].map(q=>{const w=new THREE.Group();w.position.set(q*.2,.1,0);g.add(w);m('box',0xf2f2f2,1.8,.08,.7,q*.9,0,0,w);return w});
+    scene.add(g);bichos.push({t,g,asas,cx:x,cz:z,r:rnd(25,70),a:rnd(0,6.28),v:rnd(.25,.5)*(Math.random()<.5?-1:1),h:rnd(22,45)});
+    return;
+  }
+  const k=t==='cao'?1:1.5,c=t==='cao'?pick([0xc89b5a,0x4a3322,0xeeeeee,0x222222]):0x8a6a45;
+  m('box',c,.7*k,.7*k,1.5*k,0,.8*k,0,g);m('box',c,.55*k,.55*k,.6*k,0,1.05*k,.95*k,g);
+  m('box',0x111111,.2*k,.15*k,.15*k,0,1*k,1.28*k,g);m('box',c,.5*k,.4*k,.1,0,.4*k,-.85*k,g).rotation.x=.6;
+  for(const a of [-.22,.22])for(const b of [-.5,.5])m('box',c,.15*k,.5*k,.15*k,a*k,.25*k,b*k,g);
+  scene.add(g);
+  bichos.push({t,g,x,z,d:rnd(0,6.28),tm:0,go:false});
+}
+function bichosAnda(dt){
+  for(const b of bichos){
+    if(b.t==='gaivota'){
+      b.a+=b.v*dt;
+      b.g.position.set(b.cx+Math.sin(b.a)*b.r,b.h+Math.sin(tempo*2+b.a*3)*2,b.cz+Math.cos(b.a)*b.r);
+      b.g.rotation.y=b.a+(b.v>0?Math.PI/2:-Math.PI/2);
+      const f=Math.sin(tempo*9+b.a*5)*.6;b.asas[0].rotation.z=f;b.asas[1].rotation.z=-f;
+      continue;
+    }
+    const d=dist(b,J);
+    b.g.visible=d<260;
+    if(d>260)continue;
+    if((b.tm-=dt)<=0){b.d=rnd(0,6.28);b.tm=rnd(2,6);b.go=Math.random()<.65}
+    if(d<7){b.d=Math.atan2(b.x-J.x,b.z-J.z);b.go=true}
+    const v=b.go?(d<7?5:1.6):0;
+    if(v&&mover(b,Math.sin(b.d)*v*dt,Math.cos(b.d)*v*dt,.7))b.d+=2;
+    b.g.position.set(b.x,altura(b.x,b.z),b.z);
+    b.g.rotation.y=b.d;
+  }
+}
+for(let i=0;i<16;i++)bicho('gaivota',rnd(XMIN+100,XMAX-100),rnd(190,320));
+for(let i=0,n=0;i<300&&n<12;i++){const x=rnd(-300,300),z=rnd(-290,140);if(!bloqueado(x,z,2)&&!naRua(x,z,6)){bicho('cao',x,z);n++}}
+for(let i=0;i<4;i++){bicho('capivara',rnd(-200,-100),-350);bicho('capivara',rnd(-780,-700),96)}
+const POSTOS=[[-9,-2.5],[9,-2.5],[-3,5.5],[5,-6]];
+BANCOS.forEach(b=>POSTOS.slice(0,b.seg).forEach(([dx,dz])=>peds.push({x:b.x+dx,z:b.z+dz,px:b.x+dx,pz:b.z+dz,a:0,t:0,tonto:0,medo:0,liso:0,hp:b.hp||70,hp0:b.hp||70,dmg:b.dmg,ini:2,bn:b.n,zona:[b.x-13,b.x+13,b.z-9,b.z+9],tiro:rnd(.5,1.5),mesh:pessoa(0x111111,0x111133)})));
+GUARDAS.forEach(g=>{const m2=pessoa(0x0b0b0b,0x2b2b3b);m2.scale.set(1.12,1.12,1.12);peds.push({x:g.x,z:g.z,px:g.x,pz:g.z,y0:g.y0,a:0,t:0,tonto:0,medo:0,liso:0,hp:150,hp0:150,dmg:12,ini:2,bn:'Banco Estelar',zona:[BE.x-19,BE.x+19,BE.z-13,BE.z+13],tiro:rnd(.5,1.5),mesh:m2})});
+const reviverSegs=n=>peds.forEach(p=>{if(p.ini===2&&(!n||p.bn===n)){p.hp=p.hp0||70;p.tonto=0;p.x=p.px;p.z=p.pz;p.a=0}});
+
+const vagas=()=>casas.includes('galpao')?GALPAO.vagas:GAR;
+donos.slice(0,vagas().length).forEach((o,i)=>{const v=vagas()[i],c=carro(v[0],v[1],v[2],o.c,o.t);c.meu=1;carros.push(c)});
+setInterval(()=>{if(iniciado)salvar()},3000);
+function atualizarImoveis(){
+  IMOVEIS.forEach(im=>{const o=casas.includes(im.id);if(im.s1){im.s1.visible=!o;im.s2.visible=o}im.pt.o.visible=o});
+  const o=casas.includes('galpao');
+  GALPAO.s1.visible=!o;GALPAO.s2.visible=o;GALPAO.pt.o.visible=o;
+}
+function pintarMoveis(im){ // põe/tira os móveis dos espaços da casa
+  const L=MOB[im.id]||(MOB[im.id]=Array(NSLOT).fill(-1)),O=mobObj[im.id]||(mobObj[im.id]=[]);
+  for(let k=0;k<NSLOT;k++){
+    const it=L[k],cur=O[k];
+    if(cur&&cur.it===it)continue;
+    if(cur){scene.remove(cur.g);if(cur.s)cur.s[4]=-99}
+    O[k]=null;
+    if(it<0||k>=nslots(im))continue;
+    const [px,pz,ry]=slotPos(im,k),I=ITENS[it],g=new THREE.Group(),lado=Math.abs(Math.sin(ry))>.5;
+    I.mk(g);
+    g.position.set(px,im.y0+.1,pz);
+    g.rotation.y=ry;
+    scene.add(g);
+    O[k]={it,g,s:I.z?solido(px-(lado?I.z[1]:I.z[0])/2,px+(lado?I.z[1]:I.z[0])/2,pz-(lado?I.z[0]:I.z[1])/2,pz+(lado?I.z[0]:I.z[1])/2,im.y0+I.z[2]):null};
+  }
+}
+const mobObj={};
+atualizarImoveis();
+IMOVEIS.forEach(im=>{if(casas.includes(im.id))pintarMoveis(im)});
+const spawn=()=>{const im=IMOVEIS.find(q=>q.id===lar&&casas.includes(q.id))||IMOVEIS[0];return {x:im.sp[0],z:im.sp[1]}};
+let estrelas=0,pausado=true,tempo=0,semCrime=0,esperaPol=0,recarga=0,zoeira=12,correndo=false,contAtr=0,contRou=0;
+let missao=null,podeMissao=true,naPonto=false,atirando=false,tMsg,menuTipo='',pend=0,crack=null,dica=false,cena=null;
+let camYaw=0,camPit=0,olhando=null,ox=0,oy=0,casaAt=null,slotSel=0;
+
+function msg(t,s=2.5){
+  const e=$('msg');
+  e.textContent=t;
+  e.hidden=false;
+  clearTimeout(tMsg);
+  tMsg=setTimeout(()=>e.hidden=true,s*1000);
+}
+
+// marcadores de missão (amarelo = livre, rosa = história)
+const marcas=MISSOES.map(q=>{
+  const y=altura(q.x,q.z),cor=q.h?0xff3df0:0xffd000;
+  const ring=m('cil',cor,3.5,.2,3.5,q.x,y+.16,q.z);
+  capa(cor,5);
+  const o=m('box',cor,.8,.8,.8,q.x,y+4.5,q.z);
+  o.userData.y=y+4.5;
+  o.userData.ring=ring;
+  return o;
+});
+const chinelo=new THREE.Group();
+m('box',0x00ccff,1,.25,2,0,0,0,chinelo);
+m('box',0xffee00,.9,.12,.15,0,.2,.4,chinelo);
+chinelo.position.set(CHI.x,altura(CHI.x,CHI.z)+.4,CHI.z);
+const alvo=new THREE.Mesh(G.cil,new THREE.MeshBasicMaterial({color:0xff00aa,transparent:true,opacity:.4,fog:false}));
+alvo.scale.set(3,30,3);
+scene.add(chinelo,alvo);
+
+// ===== CUTSCENES =====
+function tocarCena(linhas,fim){
+  cena={l:linhas,i:0,fim,ang:rnd(0,6.28),a:null};
+  pausado=true;soltar();
+  document.body.classList.add('cinema');
+  $('cena').hidden=false;
+  linhaCena();
+}
+function linhaCena(){
+  const [q,t]=cena.l[cena.i].split('|'),a=!/rádio/.test(q)&&ATORES[q.replace(/ \(.*\)/,'')];
+  $('quem').textContent=q?q+': ':'';
+  $('texto').textContent=t;
+  for(const k in ATORES)ATORES[k].visible=false;
+  cena.a=a||null;
+  if(a){
+    const x=J.x+Math.sin(J.a)*4.5,z=J.z+Math.cos(J.a)*4.5;
+    a.position.set(x,altura(x,z),z);
+    a.rotation.y=J.a+Math.PI;
+    a.visible=true;
+  }
+  cena.ang+=1.7;
+}
+function proxCena(){if(cena&&++cena.i<cena.l.length)linhaCena();else fimCena()}
+function fimCena(){
+  const f=cena&&cena.fim;
+  cena=null;
+  for(const k in ATORES)ATORES[k].visible=false;
+  document.body.classList.remove('cinema');
+  $('cena').hidden=true;
+  pausado=false;
+  if(f)f();
+}
+function orbita(dt){
+  cena.ang+=dt*.25;
+  const k=cena.a?2.2:0,fx=J.x+Math.sin(J.a)*k,fz=J.z+Math.cos(J.a)*k,r=cena.a?9:15,cx=fx+Math.sin(cena.ang)*r,cz=fz+Math.cos(cena.ang)*r;
+  camera.position.set(cx,Math.max(J.y+(cena.a?3.2:7),altura(cx,cz)+2),cz);
+  camera.lookAt(fx,J.y+2,fz);
+}
+$('cena').onclick=proxCena;
+$('pular').onclick=e=>{e.stopPropagation();if(cena)fimCena()};
+
+// ===== COMBATE =====
+function procurado(){estrelas=Math.min(MAXE,estrelas+1);semCrime=0}
+function dano(n){
+  if(J.carro)n*=J.carro.blind;
+  const a=Math.min(J.col,n);
+  J.col-=a;
+  J.vida-=n-a;
+}
+function faisca(x,z,n,cs=CORES){
+  for(let i=0;i<n;i++)parts.push({o:m('box',pick(cs),.25,.25,.25,x,altura(x,z)+1.2,z),vx:rnd(-6,6),vy:rnd(3,10),vz:rnd(-6,6),t:.9});
+}
+function ferir(p,d){
+  p.hp-=d;
+  p.medo=4;
+  if(p.hp<=0&&p.tonto<=0){
+    p.tonto=p.ini?9e9:5;
+    if(!p.ini){
+      procurado();
+      msg(pick(['"Ai, minha lombar!" 😵','"Vou contar pra minha mãe!" 😭','Caiu duro de vergonha! 🫠']));
+    }
+  }
+}
+function ferirPol(c,d){
+  c.hp-=d;
+  estrelas=Math.max(estrelas,1);
+  semCrime=0;
+  if(c.hp<=0){
+    faisca(c.x,c.z,25,FOGO);
+    scene.remove(c.mesh);
+    policia.splice(policia.indexOf(c),1);
+    esperaPol=missao&&MISSOES[missao.id].p[0].k==='cacar'?1.5:6;
+    if(missao)missao.k++;
+    procurado();
+    msg(c.bl?'Caveirão fora de combate! 💥':'A viatura pediu arrego! 🚓💨');
+  }
+}
+function atirar(){
+  if(recarga>0)return;
+  const cn=J.carro&&J.carro.canhao,w=cn?CANHAO:ARMAS[arma];
+  recarga=w.cd;
+  let a=J.a,perto=w.alc;
+  [...peds.filter(p=>p.tonto<=0&&Math.abs((p.y0||0)-hy())<4),...policia].forEach(p=>{
+    const d=dist(p,J),ang=Math.atan2(p.x-J.x,p.z-J.z);
+    if(d<perto&&Math.cos(ang-J.a)>.8){perto=d;a=ang}
+  });
+  const v=w.vel+(J.carro?Math.abs(J.carro.v):0);
+  const o=m('box',w.cor||0xffe066,...(w.t||[.15,.15,.9]),J.x,J.y+1.4,J.z);
+  o.rotation.y=a;
+  tiros.push({x:J.x,z:J.z,y:hy(),vx:Math.sin(a)*v,vz:Math.cos(a)*v,t:w.alc/w.vel,w,o});
+  if(!cn&&arma&&--mun[arma]<=0){arma=0;msg('Acabou a munição! Volta o chinelo 🩴')}
+}
+function projeteis(dt){
+  for(let i=tiros.length-1;i>=0;i--){
+    const t=tiros[i],x0=t.x,z0=t.z;
+    t.x+=t.vx*dt;t.z+=t.vz*dt;t.t-=dt;
+    t.o.position.set(t.x,altura(t.x,t.z)+1.4+t.y,t.z);
+    if(t.w===ARMAS[0])t.o.rotation.y+=15*dt;
+    const p=peds.find(p=>p.tonto<=0&&dSeg(p.x,p.z,x0,z0,t.x,t.z)<1.4&&Math.abs((p.y0||0)-t.y)<4),c=policia.find(c=>dSeg(c.x,c.z,x0,z0,t.x,t.z)<2.4);
+    if(!p&&!c&&t.t>0&&!bloqueado(t.x,t.z,0,1)&&!bloqueado((x0+t.x)/2,(z0+t.z)/2,0,1))continue;
+    if(t.w.area){
+      faisca(t.x,t.z,35,FOGO);
+      peds.forEach(p=>{if(p.tonto<=0&&dist(p,t)<t.w.area)ferir(p,t.w.dano)});
+      policia.filter(c=>dist(c,t)<t.w.area).forEach(c=>ferirPol(c,t.w.dano));
+    }else if(p||c){
+      p?ferir(p,t.w.dano):ferirPol(c,t.w.dano);
+      faisca(t.x,t.z,4,[0xffcc00,0xaaaaaa]);
+    }
+    scene.remove(t.o);
+    tiros.splice(i,1);
+  }
+  for(let i=parts.length-1;i>=0;i--){
+    const q=parts[i];
+    q.t-=dt;q.vy-=22*dt;
+    q.o.position.x+=q.vx*dt;
+    q.o.position.y+=q.vy*dt;
+    q.o.position.z+=q.vz*dt;
+    if(q.t<=0){scene.remove(q.o);parts.splice(i,1)}
+  }
+}
+function tiroIni(o,d,vel){ // bala de bandido, segurança ou polícia
+  const a=Math.atan2(J.x-o.x,J.z-o.z)+rnd(-.12,.12),b=m('box',0xff3333,.2,.2,.9,o.x,altura(o.x,o.z)+1.5+(o.y0||0),o.z);
+  b.rotation.y=a;
+  tirosIni.push({x:o.x,z:o.z,y:o.y0||0,vx:Math.sin(a)*vel,vz:Math.cos(a)*vel,t:1.6,d,o:b});
+}
+function projIni(dt){
+  for(let i=tirosIni.length-1;i>=0;i--){
+    const t=tirosIni[i],x0=t.x,z0=t.z;
+    t.x+=t.vx*dt;t.z+=t.vz*dt;t.t-=dt;
+    t.o.position.set(t.x,altura(t.x,t.z)+1.5+t.y,t.z);
+    const acertou=dSeg(J.x,J.z,x0,z0,t.x,t.z)<(J.carro?2.3:1.2)&&Math.abs(hy()-t.y)<3.5;
+    if(acertou)dano(t.d);
+    if(acertou||t.t<=0||bloqueado(t.x,t.z,0,1)){scene.remove(t.o);tirosIni.splice(i,1)}
+  }
+}
+
+// ===== AÇÕES =====
+function assalto(r){
+  if(r.t>0)return msg('Já levaram tudo aqui. Volta mais tarde! 🕐');
+  const v=Math.round(rnd(r.min,r.max));
+  grana+=v;
+  r.t=r.cd;
+  estrelas=Math.max(estrelas,r.e);
+  semCrime=0;
+  if(missao&&passo().k==='rob'&&passo().n===r.n)missao.roubou=r.n;
+  salvar();
+  msg(`${r.al} +R$${R(v)}`,3);
+}
+function arrombar(r){
+  if(r.t>0)return msg('Já levaram tudo aqui. Volta mais tarde! 🕐');
+  if(crack)return;
+  crack={r,t:r.crack,u:0};
+  estrelas=Math.max(estrelas,r.e);
+  semCrime=0;
+  msg(`🔓 Arrombando o cofre... fique perto! (${r.crack}s)`,2);
+}
+function roubar(){
+  if(J.carro)return msg('Desce do carro primeiro, preguiçoso! 😅');
+  const r=ROUBOS.find(r=>dist(r,J)<3.4&&Math.abs(hy()-r.y0)<3.5);
+  if(r)return r.crack?arrombar(r):assalto(r);
+  const p=peds.find(p=>!p.ini&&p.tonto<=0&&p.liso<=0&&dist(p,J)<3.2);
+  if(!p)return msg('Ninguém por perto com grana. 🤷');
+  const v=50+(Math.random()*150|0);
+  grana+=v;
+  p.liso=30;p.medo=5;
+  const est=++contRou%4===0;
+  if(est)procurado();
+  salvar();
+  msg(pick(['"Era a grana do açaí!"','"Leva não, é do boleto!"','"Logo no dia do pagamento?!"'])+' +R$'+v+(est?' · 🚓 +1⭐':` · ${contRou%4}/4`));
+}
+function usarCarro(){
+  const c=J.carro;
+  if(c){
+    for(const lado of [1.57,-1.57,3.14,0]){
+      J.x=lim(c.x+Math.sin(c.a+lado)*3,XMIN,XMAX);
+      J.z=lim(c.z+Math.cos(c.a+lado)*3,ZMIN,ZMAX);
+      if(!bloqueado(J.x,J.z,.6))break;
+    }
+    c.v=0;
+    J.carro=null;
+    jogador.visible=true;
+    return;
+  }
+  const n=carros.find(o=>dist(o,J)<4.5);
+  if(!n)return msg('Chega mais perto de um carro! 🚗');
+  n.ia=null;
+  correndo=false;$('bCorrer').textContent='Correr';$('bCorrer').classList.remove('on');
+  Object.assign(J,{carro:n,x:n.x,z:n.z,a:n.a});
+  jogador.visible=false;
+  if(!n.roubado&&!n.meu){n.roubado=true;procurado();msg('Carro "emprestado" sem avisar! 🚗💨')}
+}
+function trocar(){
+  do arma=(arma+1)%ARMAS.length;while(arma&&!mun[arma]);
+  msg(mun.some(n=>n>0)?ARMAS[arma].n:'Só tem chinelo! Passa na armaria 🟢',1.5);
+}
+
+// ===== MENUS (armaria, concessionária, casa, imobiliária, galpão, mercado, missão, pausa) =====
+function menu(tipo){
+  menuTipo=tipo;pausado=true;soltar();
+  const b=(a,t,s)=>`<button data-a="${a}">${t}${s?`<br><small>${s}</small>`:''}</button>`;
+  const T={loja:'🔫 Armaria',conc:'🚗 Concessionária',casa:'🏠 '+(casaAt?casaAt.n:'Sua casa'),imob:'🏢 Imobiliária Loko',galpao:'🏭 Seu galpão',missao:'🟡 Missão',mercado:'🕶️ Depósito do Zé',pausa:'⏸ Pausa',moveis:'🛋️ Móveis Lokão',roupa:'👕 Guarda-roupa',mob:'🛋️ Mobiliar a casa',mobItem:'🛋️ Escolha o móvel'};
+  let h=`<h2>${T[tipo]}</h2><p>R$ ${R(grana)} · ❤️ ${Math.ceil(J.vida)} · 🛡️ ${Math.ceil(J.col)}</p>`;
+  if(tipo==='loja')h+=ARMAS.map((w,i)=>i&&!w.ilegal?b('w'+i,`${w.n}: R$ ${R(w.preco)}`,`dano ${w.dano} · +${w.mun} munição (você tem ${mun[i]})`):'').join('')+b('v','❤️ Kit de vida (+50): R$ 400')+b('k','🛡️ Colete (+50): R$ 1.500');
+  if(tipo==='conc')h+=TIPOS.map((t,i)=>t.oculto||t.mercado?'':b('c'+i,`${t.n}: R$ ${R(t.preco)}`,`${Math.round(t.v*3.6)} km/h`)).join('')+`<p><small>Vagas: ${donos.length}/${vagas().length}</small></p>`;
+  if(tipo==='mercado')h+='<p><small>Aqui ninguém pergunta nada...</small></p>'+ARMAS.map((w,i)=>w.ilegal?b('w'+i,`${w.n}: R$ ${R(w.preco)}`,`dano ${w.dano} · +${w.mun} munição (você tem ${mun[i]})`):'').join('')+TIPOS.map((t,i)=>t.mercado?b('c'+i,`${t.n}: R$ ${R(t.preco)}`,`${Math.round(t.v*3.6)} km/h · blindado`):'').join('')+`<p><small>Vagas: ${donos.length}/${vagas().length}</small></p>`;
+  if(tipo==='casa')h+=b('d','😴 Dormir','vida e colete cheios · salva · você renasce aqui')+b('R','👕 Guarda-roupa','trocar de roupa')+b('F','🛋️ Mobiliar','coloque os móveis que você comprou')+b('S','💾 Salvar agora');
+  if(tipo==='moveis')h+='<p><small>Compre e depois instale nas suas casas (Mobiliar).</small></p>'+ITENS.map((q,i)=>b('l'+i,`${q.n}: R$ ${R(q.p)}`,`você tem ${mobs[i]}`)).join('');
+  if(tipo==='roupa')h+=ROUPAS.map((r,i)=>b('r'+i,(roupa===i?'✅ ':'')+r[0])).join('');
+  if(tipo==='mob'){const L=MOB[casaAt.id]||[];h+=Array.from({length:nslots(casaAt)},(_,k)=>b('s'+k,`Espaço ${k+1}: ${L[k]>=0?ITENS[L[k]].n:'vazio'}`)).join('')+'<p><small>Compre móveis na Loja de Móveis Lokão (praia, perto de Copacabana).</small></p>'}
+  if(tipo==='mobItem'){const L=MOB[casaAt.id]||[];h+=`<p><small>Espaço ${slotSel+1}</small></p>`+b('m99','🚫 Deixar vazio')+ITENS.map((q,i)=>mobs[i]-uso(i)>0||L[slotSel]===i?b('m'+i,q.n+(L[slotSel]===i?' ✅':''),`disponíveis: ${mobs[i]-uso(i)+(L[slotSel]===i?1:0)}`):'').join('')}
+  if(tipo==='imob')h+=IMOVEIS.map((im,i)=>im.loko?'':b('i'+i,`${im.n}: R$ ${R(im.preco)}`,casas.includes(im.id)?'✅ Já é seu':'Dormir, salvar e renascer lá')).join('')+b('G',`🏭 ${GALPAO.n}: R$ ${R(GALPAO.preco)}`,casas.includes('galpao')?'✅ Já é seu':'Guarde seus carros aqui');
+  if(tipo==='galpao')h+=`<p>${donos.length}/${vagas().length} vagas ocupadas</p>`+(J.carro&&!J.carro.meu?b('g','🔒 Guardar este carro aqui'):'<p><small>Dirija um carro roubado até aqui pra guardar.</small></p>');
+  if(tipo==='missao'){const q=MISSOES[pend];h+=`<p>${q.h?'📖 Capítulo '+q.h+' · ':''}${q.n}</p><p>${q.i}</p><p>Recompensa: R$ ${R(q.r)}</p>`+b('y','✅ SIM, bora!')}
+  if(tipo==='pausa'){const prox=MISSOES.find(q=>q.h===hist.length+1);h+=`<p>📖 História: ${pct()}% (${hist.length}/${HISTN})</p><p><small>${prox?'Próximo: '+prox.n:'🏆 História completa!'}</small></p>`+b('S','💾 Salvar agora')+b('M','🏠 Menu inicial')}
+  const vol=tipo==='roupa'||tipo==='mob'?'H':tipo==='mobItem'?'F':'x';
+  $('loja').firstElementChild.innerHTML=h+`<button data-a="${vol}" style="background:#fff">${vol!=='x'?'⬅ VOLTAR':tipo==='missao'?'NÃO, agora não':tipo==='pausa'?'▶ VOLTAR AO JOGO':'SAIR'}</button>`;
+  $('loja').hidden=false;
+}
+$('loja').onclick=e=>{
+  const bt=e.target.closest('button');
+  if(!bt)return;
+  const a=bt.dataset.a,k=a[0],i=+a.slice(1);
+  if(k==='x'){$('loja').hidden=true;pausado=false;return}
+  if(k==='y'){$('loja').hidden=true;comecarCap(pend);return}
+  if(k==='S'){salvar();msg('💾 Jogo salvo! Dinheiro, armas, casas e história.',2.5);return}
+  if(k==='M'){salvar();location.reload();return}
+  if(k==='H')return menu('casa');
+  if(k==='R')return menu('roupa');
+  if(k==='F')return menu('mob');
+  if(k==='r'){roupa=i;vestir(i);salvar();return menu('roupa')}
+  if(k==='s'){slotSel=i;return menu('mobItem')}
+  if(k==='m'){
+    const L=MOB[casaAt.id]||(MOB[casaAt.id]=Array(NSLOT).fill(-1));
+    L[slotSel]=i===99?-1:i;
+    pintarMoveis(casaAt);salvar();
+    return menu('mob');
+  }
+  if(k==='l'){
+    if(grana<ITENS[i].p)return msg('Tá duro, hein? 💸');
+    grana-=ITENS[i].p;mobs[i]++;salvar();
+    msg(`${ITENS[i].n} comprado! Instale em casa (Mobiliar) 🛋️`,2.5);
+    return menu('moveis');
+  }
+  if(k==='d'){J.vida=100;J.col=100;if(casaAt)lar=casaAt.id;salvar();msg('Zzz... acordou novo em folha! 😴 Você renasce aqui.',2.5);return menu(menuTipo)}
+  if(k==='g'){
+    const c=J.carro;
+    if(!c||c.meu)return;
+    if(donos.length>=vagas().length)return msg('Galpão lotado! 🚧');
+    c.meu=1;
+    donos.push({t:c.t,c:c.cor});
+    salvar();
+    msg('Carro guardado no galpão! 🔐',2.5);
+    return menu('galpao');
+  }
+  if(k==='G'||k==='i'){
+    const im=k==='G'?GALPAO:IMOVEIS[i];
+    if(casas.includes(im.id))return msg('Esse já é seu! 🔑');
+    if(grana<im.preco)return msg('Tá duro, hein? 💸');
+    grana-=im.preco;
+    casas.push(im.id);
+    atualizarImoveis();
+    salvar();
+    msg(`🔑 ${im.n} agora é seu!`,3);
+    return menu('imob');
+  }
+  if(k==='v'&&J.vida>=100)return msg('Já tá novinho em folha! 💪');
+  if(k==='k'&&J.col>=100)return msg('Colete cheio! 🛡️');
+  const preco=k==='v'?400:k==='k'?1500:k==='w'?ARMAS[i].preco:TIPOS[i].preco;
+  if(grana<preco)return msg('Tá duro, hein? 💸');
+  if(k==='c'&&donos.length>=vagas().length)return msg('Sem vaga! Compre um galpão na Imobiliária 🏚️');
+  grana-=preco;
+  if(k==='v')J.vida=Math.min(100,J.vida+50);
+  else if(k==='k')J.col=Math.min(100,J.col+50);
+  else if(k==='w'){arma=i;mun[i]+=ARMAS[i].mun}
+  else{
+    const sp=menuTipo==='mercado'?MDEL:DEL,c=carro(sp.x,sp.z,1.57,TIPOS[i].cor,i);
+    c.meu=1;
+    carros.push(c);
+    donos.push({t:i,c:TIPOS[i].cor});
+    msg(`${TIPOS[i].n} novo na porta! 🔑`,3);
+  }
+  salvar();
+  menu(menuTipo);
+};
+
+// ===== MISSÕES E MODO HISTÓRIA =====
+const passo=()=>MISSOES[missao.id].p[missao.p];
+const ativa=q=>!q.h||q.h===hist.length+1;
+function limparGang(){
+  for(let i=peds.length-1;i>=0;i--)if(peds[i].ini===3){scene.remove(peds[i].mesh);peds.splice(i,1)}
+}
+function spawnIni(o){
+  for(let i=0;i<o.n;i++){
+    const s=sortear(o.r0,o.r1,o),b=o.boss&&i===0;
+    const p={...s,a:0,t:0,tonto:0,medo:0,liso:0,hp:b?o.boss:o.hp,ini:3,tiro:rnd(.5,1.5),mesh:pessoa(b?0x7a0000:0x111111,0x550000)};
+    if(b)p.mesh.scale.set(1.35,1.35,1.35);
+    peds.push(p);
+  }
+}
+function entrar(){
+  const s=passo();
+  if(s.k==='fug'){estrelas=Math.max(estrelas,s.e);semCrime=0}
+  if(s.k==='cacar'){estrelas=3;semCrime=0}
+}
+function comecarCap(i){ // cutscene de abertura (se tiver) e começa a missão
+  const q=MISSOES[i];
+  if(q.c)tocarCena(q.c,()=>iniciar(i));
+  else{pausado=false;iniciar(i)}
+}
+function iniciar(id){
+  const q=MISSOES[id],p0=q.p[0];
+  missao={id,p:0,t:q.t,k:0};
+  if(p0.k==='rob')ROUBOS.find(r=>r.n===p0.n).t=0;
+  if(q.carro){const c=carro(q.carro[0],q.carro[1],0,q.carro[2],q.carro[3]);carros.push(c);missao.carro=c}
+  if(q.ini)spawnIni(q.ini);
+  if(q.reviver)reviverSegs(q.reviver);
+  if(!q.c)msg(q.i,4.5);
+  entrar();
+}
+function fim(){missao=null;podeMissao=false;limparGang();crack=null}
+function falhar(t){fim();msg(t,4)}
+function vencer(){
+  const q=MISSOES[missao.id];
+  grana+=q.r;
+  if(q.h&&!hist.includes(q.h))hist.push(q.h);
+  salvar();
+  fim();
+  msg(q.h===HISTN?`🎉 FIM DA HISTÓRIA! 100% +R$${R(q.r)}`:`✅ ${q.n}: cumprida! +R$${R(q.r)}${q.h?` · 📖 ${pct()}%`:''}`,5);
+  const nx=()=>{ // capítulos seguidos começam sozinhos
+    const i=MISSOES.findIndex(w=>w.h===hist.length+1);
+    if(i>=0&&MISSOES[i].auto&&!pausado){pend=i;podeMissao=false;comecarCap(i)}
+  };
+  if(q.f)setTimeout(()=>{if(!pausado)tocarCena(q.f,nx)},1500);
+  else setTimeout(nx,2800);
+}
+function avancar(){
+  if(++missao.p>=MISSOES[missao.id].p.length)return vencer();
+  entrar();
+}
+function missoes(dt){
+  if(MISSOES.every(q=>dist(q,J)>6))podeMissao=true;
+  alvo.visible=chinelo.visible=false;
+  if(!missao){
+    const i=MISSOES.findIndex(q=>ativa(q)&&dist(q,J)<3);
+    if(podeMissao&&i>=0){podeMissao=false;pend=i;menu('missao')}
+    const prox=MISSOES.find(q=>q.h===hist.length+1);
+    $('obj').textContent=`📖 História ${pct()}%`+(prox?` · 💗 ${prox.n}`:' · 🏆 completa!')+' · 🟡 livres';
+    return;
+  }
+  const q=MISSOES[missao.id],s=passo();
+  missao.t-=dt;
+  if(missao.t<=0)return falhar('⏰ Acabou o tempo! Missão fracassada.');
+  let dest=s;
+  if(s.keep){estrelas=Math.max(estrelas,s.keep);semCrime=0}
+  chinelo.visible=missao.id===2&&missao.p===0;
+  if(s.k==='rob'){dest=ROUBOS.find(r=>r.n===s.n);if(missao.roubou===s.n)return avancar()}
+  else if(s.k==='fug'){dest=null;if(!estrelas)return avancar()}
+  else if(s.k==='car'){dest=missao.carro;if(J.carro===missao.carro)return avancar()}
+  else if(s.k==='cacar'){estrelas=3;semCrime=0;dest=policia[0];if(missao.k>=s.n)return avancar()}
+  else if(s.k==='mata'){dest=peds.find(p=>p.ini===3&&p.tonto<=0);if(!dest)return avancar()}
+  else if(s.k==='arma'){if(arma>0)return avancar()}
+  else if(dist(J,s)<5&&(!s.car||(missao.carro?J.carro===missao.carro:J.carro))){
+    if(s.limpa)estrelas=0;
+    if(s.msg)msg(s.msg,3);
+    return avancar();
+  }
+  $('obj').textContent=`${q.h?'📖 ':''}${q.n} · ${Math.ceil(missao.t)}s\n${s.txt}`;
+  if(dest){alvo.visible=true;alvo.position.set(dest.x,altura(dest.x,dest.z)+15,dest.z)}
+}
+
+// ===== POLÍCIA =====
+function mover(o,dx,dz,r){ // desliza nas paredes; true = bateu
+  const preso=bloqueado(o.x,o.z,r),nx=lim(o.x+dx,XMIN,XMAX),nz=lim(o.z+dz,ZMIN,o===J?ZMAR:ZMAX);
+  let bateu=false;
+  if(preso||!bloqueado(nx,o.z,r))o.x=nx;else bateu=true;
+  if(preso||!bloqueado(o.x,nz,r))o.z=nz;else bateu=true;
+  return bateu;
+}
+const quantos=()=>Math.min(estrelas,3)+(estrelas>=4?1:0)+(estrelas>=5?2:0);
+function policiar(dt){
+  esperaPol-=dt;
+  const q=quantos();
+  if(policia.length<q&&esperaPol<=0){
+    const bl=policia.length>=3,s=sortear(45,90),c=carro(s.x,s.z,0,bl?0x222a33:0x1b3a8a,bl?CAVEIRAO:2);
+    m('box',0xffffff,2.25,.45,1.8,0,.95,-.3,c.mesh);
+    c.luzes=[0xff0000,0x0066ff].map((cor,i)=>m('box',cor,.7,.35,.5,i-.5,2.25,-.3,c.mesh));
+    c.hp=bl?260:100;c.bl=bl;c.desvio=c.preso=0;c.tiro=1;
+    policia.push(c);
+    esperaPol=2;
+  }
+  for(let k=policia.length-1;k>=0;k--){
+    const c=policia[k],sai=k>=q,d=dist(c,J),v=sai?14:d>3.8?(c.bl?11:10+estrelas*2):0;
+    if(sai&&d>60){scene.remove(c.mesh);policia.splice(k,1);continue}
+    if(!sai&&d>150)Object.assign(c,sortear(60,100));
+    if((c.desvio-=dt)<=0){
+      const dif=Math.atan2(sai?c.x-J.x:J.x-c.x,sai?c.z-J.z:J.z-c.z)-c.a;
+      c.a+=lim(Math.atan2(Math.sin(dif),Math.cos(dif)),-3*dt,3*dt);
+    }
+    if(v&&mover(c,Math.sin(c.a)*v*dt,Math.cos(c.a)*v*dt,1.7)){
+      c.preso+=dt;
+      if(c.desvio<=0){c.desvio=.7;c.a+=pick([-1.5,1.5])}
+    }else c.preso=Math.max(0,c.preso-dt*.3);
+    if(c.preso>1.5){Object.assign(c,sortear(35,80));c.preso=0}
+    if(!sai){
+      if(d<4.5)dano((c.bl?10:6)*dt);
+      if(estrelas>=2&&d<40&&(c.tiro-=dt)<=0){c.tiro=c.bl?.8:estrelas>=3?1:1.3;tiroIni(c,c.bl?8:estrelas>=3?5:4,32)}
+    }
+    const pisca=(tempo*6|0)%2;
+    c.luzes[0].visible=!pisca;
+    c.luzes[1].visible=!!pisca;
+    posCarro(c);
+  }
+  if(estrelas){ // com o tempo a polícia desiste
+    semCrime+=dt;
+    if(semCrime>(policia.every(c=>dist(c,J)>40)?10:22)){
+      estrelas--;
+      if(!estrelas)contAtr=contRou=0;
+      semCrime=0;
+      msg(estrelas?'A polícia tá perdendo o pique... ⭐':'A polícia desistiu de você! 😎',2.5);
+    }
+  }
+}
+
+// ===== PEDESTRES, TRÂNSITO E JOGADOR =====
+function anda(g,v){
+  const s=v?Math.sin(tempo*v)*.7:0;
+  g.userData.p[0].rotation.x=s;
+  g.userData.p[1].rotation.x=-s;
+  const b=g.userData.b;
+  if(b){b[0].rotation.x=-s*.9;b[1].rotation.x=s*.9}
+}
+function pedestres(dt){
+  for(const p of peds){
+    p.liso-=dt;
+    if(p.tonto>0){
+      if(!p.ini&&(p.tonto-=dt)<=0){Object.assign(p,sortear(45,90,J,1));p.hp=30;p.medo=0}
+    }else if(p.ini){
+      const zn=p.zona,fl=Math.abs(hy()-(p.y0||0))<7,alerta=p.ini===3||(fl&&zn&&J.x>zn[0]&&J.x<zn[1]&&J.z>zn[2]&&J.z<zn[3])||(fl&&estrelas>0&&dist(p,J)<45);
+      if(alerta){
+        p.a=Math.atan2(J.x-p.x,J.z-p.z);
+        if(dist(p,J)<45&&(p.tiro-=dt)<=0){p.tiro=rnd(.8,1.4);tiroIni(p,p.dmg||(p.ini===2?7:6),34)}
+      }
+    }else{
+      p.medo-=dt;
+      if(dist(p,J)>110)Object.assign(p,sortear(50,95,J,1));
+      if((p.t-=dt)<=0){p.a=rnd(0,6.28);p.t=rnd(2,5)}
+      if(p.medo>0&&dist(p,J)<20)p.a=Math.atan2(p.x-J.x,p.z-J.z);
+      const v=(p.medo>0?6:2)*dt,lx=p.x+Math.sin(p.a)*1.6,lz=p.z+Math.cos(p.a)*1.6;
+      if(p.medo<=0&&naRua(lx,lz)&&!naFaixa(lx,lz)&&!naRua(p.x,p.z)){ // só atravessa na faixa
+        let f=null,fd=30;
+        for(const q of FAIXAS){const d=Math.hypot((q[0]+q[1])/2-p.x,(q[2]+q[3])/2-p.z);if(d<fd){fd=d;f=q}}
+        p.a=f&&Math.random()<.5?Math.atan2((f[0]+f[1])/2-p.x,(f[2]+f[3])/2-p.z):p.a+rnd(1.6,3.1);
+        p.t=rnd(1,3);
+      }else if(mover(p,Math.sin(p.a)*v,Math.cos(p.a)*v,.6)){p.a+=2.5;p.medo=0}
+      anda(p.mesh,p.medo>0?16:7);
+    }
+    p.mesh.position.set(p.x,altura(p.x,p.z)+(p.y0||0)+(p.tonto>0?.3:0),p.z);
+    p.mesh.rotation.set(0,p.a,p.tonto>0?1.57:0);
+  }
+}
+function transito(dt){
+  for(const c of carros){
+    const ia=c.ia;
+    if(!ia||c===J.carro)continue;
+    const sa=Math.sin(c.a),ca=Math.cos(c.a);
+    const adiante=o=>{const dx=o.x-c.x,dz=o.z-c.z,f=dx*sa+dz*ca,l=dx*ca-dz*sa;return f>1&&f<9&&Math.abs(l)<1.7};
+    const freio=adiante(J)||peds.some(p=>p.tonto<=0&&adiante(p))||carros.some(o=>o!==c&&adiante(o));
+    c.v+=((freio?0:ia.vel)-c.v)*Math.min(1,dt*3);
+    const s=ia.dir*c.v*dt;
+    if(ia.v){
+      c.z+=s;
+      c.x+=(ia.r-2.6*ia.dir-c.x)*Math.min(1,dt*2);
+      if((c.z>ia.max&&ia.dir>0)||(c.z<ia.min&&ia.dir<0))ia.dir=-ia.dir;
+    }else{
+      c.x+=s;
+      c.z+=(ia.r+2.6*ia.dir-c.z)*Math.min(1,dt*2);
+      if((c.x>ia.max&&ia.dir>0)||(c.x<ia.min&&ia.dir<0))ia.dir=-ia.dir;
+    }
+    c.a=ia.v?(ia.dir>0?0:Math.PI):(ia.dir>0?Math.PI/2:-Math.PI/2);
+  }
+}
+function controlar(dt){
+  const c=J.carro;let wl=null;
+  if(c){
+    c.v+=stick.y*(stick.y*c.v<0?35:c.ac)*dt;
+    c.v=lim(c.v*(1-.7*dt),-10,c.vmax);
+    if(dPath(c.x,c.z)<2.4)c.v=lim(c.v,-3,3); // carro não sobe escada
+    c.a-=stick.x*2.4*dt*lim(c.v/8,-1,1);
+    const x0=c.x,z0=c.z;
+    if(mover(c,Math.sin(c.a)*c.v*dt,Math.cos(c.a)*c.v*dt,1.7)&&Math.hypot(c.x-x0,c.z-z0)<Math.abs(c.v*dt)*.6){
+      if(Math.abs(c.v)>16){dano(8);msg('PÁ! Quem botou esse prédio aí?! 💥',1)}
+      c.v*=-.3;
+    }
+    for(const o of carros){
+      const d=dist(c,o);
+      if(o!==c&&d>0&&d<3){mover(c,(c.x-o.x)/d*(3-d),(c.z-o.z)/d*(3-d),1.7);c.v*=-.3}
+    }
+    for(const p of [...policia])if(Math.abs(c.v)>8&&dist(c,p)<3.4)ferirPol(p,Math.abs(c.v)*dt*(c.blind<1?20:2)); // abalroar viatura
+    for(const p of peds)if(!p.ini&&p.tonto<=0&&Math.abs(c.v)>6&&dist(p,c)<2.2){p.tonto=4;if(++contAtr%2===0){procurado();msg('Atropelou outro! 🚓 +1⭐',1.6)}else msg('Opa! Foi mal aí! 🙈 (1/2)',1.6)}
+    J.x=c.x;J.z=c.z;J.a=c.a;
+  }else{
+    wl=nivel(J.x,J.z);
+    const esc=wl!==null?(correndo?7:4.6):(dPath(J.x,J.z)<2?.7:1)*(correndo?15:9);
+    J.a-=stick.x*2.8*dt;
+    mover(J,Math.sin(J.a)*stick.y*esc*dt,Math.cos(J.a)*stick.y*esc*dt,.6);
+    for(const o of carros){
+      const d=dist(J,o);
+      if(d>0&&d<1.8)mover(J,(J.x-o.x)/d*(1.8-d),(J.z-o.z)/d*(1.8-d),.6);
+    }
+    if(wl!==null){
+      if(!J.nad){faisca(J.x,J.z,12,[0x9fe3ff,0xffffff]);msg('Nadando! 🏊 Volte pra margem pra sair.',2.2)}
+      nadar(dt);
+    }else{anda(jogador,stick.y?(correndo?14:10):0);jogador.rotation.x+=(0-jogador.rotation.x)*Math.min(1,dt*10)}
+    J.nad=wl!==null;
+  }
+  const ay=c?altura(J.x,J.z):wl!==null?wl-.55:pisoMais(J.x,J.z,J.y);
+  J.y+=(ay-J.y)*Math.min(1,dt*16);
+  jogador.position.set(J.x,J.y,J.z);
+  jogador.rotation.y=J.a;
+  carros.forEach(posCarro);
+}
+
+// ===== CÂMERA (arraste o dedo no lado direito pra olhar em volta) =====
+const camAlvo=new THREE.Vector3();
+function seguir(dt){
+  if(olhando===null&&(Math.abs(stick.x)>.2||Math.abs(stick.y)>.2)){camYaw*=Math.max(0,1-dt*1.6);camPit*=Math.max(0,1-dt*1.6)}
+  const ang=J.a+camYaw,dc=J.carro?12:8,hc=(J.carro?6:5)+camPit*7,y=J.y;
+  const sx=-Math.sin(ang)*dc,sz=-Math.cos(ang)*dc;
+  let f=.15;
+  for(let k=.2;k<=1.01;k+=.05){ // não atravessa prédio
+    if(bloqueado(J.x+sx*k,J.z+sz*k,.5,y+hc-1))break;
+    f=k;
+  }
+  const x=J.x+sx*f,z=J.z+sz*f;
+  camAlvo.set(x,Math.max(y+hc,altura(x,z)+2.5),z);
+  camera.position.lerp(camAlvo,Math.min(1,dt*7));
+  camera.lookAt(J.x,y+2,J.z);
+}
+
+// ===== HUD E MINIMAPA =====
+let ctx=$('mapa').getContext('2d'),ES=.39,MC=J,MW=55,MH=55;
+const mx=v=>MW+(v-MC.x)*ES,mz=v=>MH+(v-MC.z)*ES;
+const ret=(c,x0,z0,x1,z1)=>{ctx.fillStyle=c;ctx.fillRect(mx(x0),mz(z0),(x1-x0)*ES,(z1-z0)*ES)};
+const pt=(o,c,t)=>{ctx.fillStyle=c;ctx.fillRect(mx(o.x)-t/2,mz(o.z)-t/2,t,t)};
+function seta(o,cor,t){ // marca no mapa, grudada na borda se estiver longe
+  const dx=(o.x-J.x)*ES,dz=(o.z-J.z)*ES,k=Math.min(1,50/(Math.max(Math.abs(dx),Math.abs(dz))||1));
+  ctx.fillStyle=cor;
+  ctx.fillRect(55+dx*k-t/2,55+dz*k-t/2,t,t);
+}
+function pintar(){ // terreno, água e ruas (minimapa e mapa completo)
+  ret('#5cab4a',-1800,-2100,1800,400);
+  ret('#aaa',-47,-300,320,155);
+  ret('#a9c78d',320,-285,1500,155);
+  HILLS.forEach(h=>{ctx.fillStyle=h[5]?'#8a6d4b':'#3f7d3a';ctx.beginPath();ctx.arc(mx(h[0]),mz(h[1]),h[2]*.9*ES,0,7);ctx.fill()});
+  AGUAS.forEach(a=>ret('#2b8bd8',a[0],a[2],a[1],a[3]));
+  ret('#cfcfcf',-1800,155,1800,185);
+  ret('#f2d68a',-1800,185,1800,235);
+  ret('#1e88d8',-1800,235,1800,900);
+  ctx.fillStyle='#444';
+  const lw=Math.max(1.5,10*ES);
+  VIAS.forEach(q=>q.v?ctx.fillRect(mx(q.r)-lw/2,mz(q.a),lw,(q.b-q.a)*ES):ctx.fillRect(mx(q.a),mz(q.r)-lw/2,(q.b-q.a)*ES,lw));
+}
+function minimapa(){
+  pintar();
+  ctx.fillStyle='#fff';ctx.fillRect(mx(CR.x)-3,mz(CR.z)-3,6,6);
+  PONTOS.forEach(p=>{
+    if(p.tipo==='mercado'&&!achou)return;
+    pt(p,p.ref&&p.tipo==='casa'&&!casas.includes(p.ref.id)?'#e00':p.tipo==='loja'?'#0f8':p.tipo==='conc'?'#0ef':p.tipo==='imob'||p.tipo==='galpao'?'#fc0':p.tipo==='moveis'?'#fa0':p.tipo==='mercado'?'#f0f':'#f6d',7);
+  });
+  if(!missao)MISSOES.forEach(q=>{if(ativa(q))pt(q,q.h?'#f6f':'#ff0',7)});
+  carros.forEach(c=>pt(c,c.meu?'#0ef':'#fff',3));
+  policia.forEach(c=>pt(c,(tempo*6|0)%2?'#f00':'#00f',6));
+  if(alvo.visible)seta(alvo.position,'#f0a',8);
+  else if(!missao){const prox=MISSOES.find(q=>q.h===hist.length+1);if(prox)seta(prox,'#f6f',8)}
+  ctx.save();
+  ctx.translate(55,55);
+  ctx.rotate(Math.PI-J.a);
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(-5,5);ctx.fill();
+  ctx.restore();
+}
+// ---- mapa completo (toque no minimapa)
+const Zm={x:0,z:0,es:.13};
+let mapaAb=false,ICO=[],selI=null,md=null;
+function icones(){
+  const L=[],nm={loja:'Armaria',conc:'Concessionária',imob:'Imobiliária Loko',galpao:'Galpão de carros',mercado:'Depósito do Zé (mercado clandestino)',moveis:'Loja de Móveis Lokão'},em={loja:'🔫',conc:'🚗',imob:'🏢',galpao:'🏭',mercado:'🕶️',moveis:'🛋️'};
+  PONTOS.forEach(p=>{
+    if(p.tipo==='mercado'&&!achou)return;
+    if(p.tipo==='casa'){const im=p.ref,d=casas.includes(im.id);L.push({x:p.x,z:p.z,e:d?'🏠':'🏷️',n:im.n,preco:im.preco,casa:1,dono:d,sub:d?'sua casa ✅':'à venda por R$ '+R(im.preco)});return}
+    L.push({x:p.x,z:p.z,e:em[p.tipo]||'📍',n:nm[p.tipo]||'Local'});
+  });
+  BANCOS.forEach(b=>L.push({x:b.x,z:b.z,e:'🏦',n:b.n,sub:'assalto'}));
+  ROUBOS.forEach(r=>{if(!BANCOS.some(b=>b.n===r.n)&&r.n!=='Casa'&&r.n.indexOf('Cofre')<0)L.push({x:r.x,z:r.z,e:'🛒',n:r.n,sub:'loja pra assaltar'})});
+  MISSOES.forEach(q=>{if(ativa(q))L.push({x:q.x,z:q.z,e:q.h?'📖':'⭐',n:q.n,sub:(q.h?'história · cap. '+q.h:'missão livre')+' · R$ '+R(q.r)})});
+  L.push({x:CR.x,z:CR.z,e:'✝️',n:'Cristo Redentor'},{x:SK.x,z:SK.z-30,e:'⛰️',n:'Topo do Mundo (mansão Stark)'});
+  return L;
+}
+function mapaCheio(){
+  const cv=$('mapaC'),W=cv.width=innerWidth,H=cv.height=innerHeight;
+  ctx=cv.getContext('2d');ES=Zm.es;MC=Zm;MW=W/2;MH=H/2;
+  ctx.fillStyle='#0b2a44';ctx.fillRect(0,0,W,H);
+  pintar();
+  ctx.textAlign='center';
+  const fs=Math.round(11+ES*22);
+  ICO=icones();
+  for(const i of ICO){
+    i.px=mx(i.x);i.pz=mz(i.z);
+    if(i.px<-30||i.px>W+30||i.pz<-30||i.pz>H+30)continue;
+    const g=i.casa&&i.dono;
+    ctx.font=(g?fs+6:fs)+'px sans-serif';
+    ctx.fillStyle='#fff';
+    ctx.fillText(i.e,i.px,i.pz+fs*.35);
+    if(g||ES>.3||i===selI){
+      ctx.font='bold 11px system-ui';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#fff';
+      const t=g?i.n+' · '+(i.preco?'R$ '+R(i.preco):'grátis'):i.n;
+      ctx.strokeText(t,i.px,i.pz+fs+9);ctx.fillText(t,i.px,i.pz+fs+9);
+    }
+    if(i===selI){ctx.strokeStyle='#fd0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(i.px,i.pz,fs*.85,0,7);ctx.stroke()}
+  }
+  ctx.save();ctx.translate(mx(J.x),mz(J.z));ctx.rotate(Math.PI-J.a);
+  ctx.fillStyle='#e00';ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,7);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+  ctx=$('mapa').getContext('2d');ES=.39;MC=J;MW=MH=55;
+}
+function abrirMapa(){
+  if(pausado)return;
+  soltar();pausado=true;mapaAb=true;
+  Zm.x=J.x;Zm.z=J.z;selI=null;
+  $('mapaG').hidden=false;
+  $('mapaI').textContent='Toque num ícone pra ver o que é · arraste pra mover · + e − dão zoom';
+  mapaCheio();
+}
+function fecharMapa(){$('mapaG').hidden=true;mapaAb=false;pausado=false}
+function zoomMapa(k){Zm.es=lim(Zm.es*k,.07,.8);mapaCheio()}
+$('mapa').onpointerdown=e=>{e.preventDefault();e.stopPropagation();abrirMapa()};
+$('mapaX').onclick=fecharMapa;
+$('mapaP').onclick=()=>zoomMapa(1.4);
+$('mapaM').onclick=()=>zoomMapa(1/1.4);
+$('mapaC').onwheel=e=>zoomMapa(e.deltaY<0?1.2:1/1.2);
+$('mapaC').onpointerdown=e=>{md={x:e.clientX,z:e.clientY,mv:0};$('mapaC').setPointerCapture(e.pointerId)};
+$('mapaC').onpointermove=e=>{
+  if(!md)return;
+  const dx=e.clientX-md.x,dz=e.clientY-md.z;
+  if(Math.hypot(dx,dz)<1)return;
+  md.mv+=Math.hypot(dx,dz);
+  Zm.x=lim(Zm.x-dx/Zm.es,XMIN,XMAX);Zm.z=lim(Zm.z-dz/Zm.es,ZMIN,400);
+  md.x=e.clientX;md.z=e.clientY;
+  mapaCheio();
+};
+$('mapaC').onpointerup=e=>{
+  if(md&&md.mv<6){
+    let b=null,bd=28;
+    for(const i of ICO){const d=Math.hypot(i.px-e.clientX,i.pz-e.clientY);if(d<bd){bd=d;b=i}}
+    selI=b;
+    $('mapaI').textContent=b?b.e+' '+b.n+(b.sub?' · '+b.sub:''):'Toque num ícone pra ver o que é · arraste pra mover · + e − dão zoom';
+    mapaCheio();
+  }
+  md=null;
+};
+function hud(){
+  $('vida').style.width=lim(J.vida,0,100)+'%';
+  $('col').style.width=lim(J.col,0,100)+'%';
+  $('grana').textContent='R$ '+R(grana);
+  $('estrelas').textContent='★'.repeat(estrelas)+'☆'.repeat(5-estrelas);
+  $('arma').textContent=J.carro&&J.carro.canhao?CANHAO.n+' · ∞':ARMAS[arma].n+' · '+(arma?mun[arma]:'∞');
+  minimapa();
+}
+
+// ===== MORTE E ATUALIZAÇÃO =====
+function morrer(){
+  pausado=true;
+  soltar();
+  grana=Math.floor(grana/2);
+  salvar();
+  fim();
+  $('morte').hidden=false;
+  setTimeout(()=>{
+    const sp=spawn();
+    if(J.carro){J.carro.v=0;J.carro=null}
+    Object.assign(J,{x:sp.x,z:sp.z,y:0,a:Math.PI,vida:100,col:0});
+    estrelas=0;contAtr=contRou=0;
+    jogador.visible=true;
+    policia.splice(0).forEach(c=>scene.remove(c.mesh));
+    tirosIni.splice(0).forEach(t=>scene.remove(t.o));
+    camera.position.set(sp.x,5,sp.z+8);
+    $('morte').hidden=true;
+    pausado=false;
+  },3000);
+}
+function atualizar(dt){
+  tempo+=dt;
+  recarga-=dt;
+  if(atirando)atirar();
+  transito(dt);
+  controlar(dt);
+  pedestres(dt);
+  projeteis(dt);
+  projIni(dt);
+  policiar(dt);
+  missoes(dt);
+  seguir(dt);
+  marcas.forEach((o,i)=>{
+    const on=ativa(MISSOES[i]);
+    o.visible=o.userData.ring.visible=on;
+    o.rotation.y=tempo*2;
+    o.position.y=o.userData.y+Math.sin(tempo*3)*.4;
+  });
+  ROUBOS.forEach(r=>{
+    const antes=r.t;
+    r.t=Math.max(0,r.t-dt);
+    if(antes>0&&r.t===0&&BANCOS.some(b=>b.n===r.n))reviverSegs(r.n);
+    r.o.visible=r.t<=0;
+    r.o.rotation.y=tempo*2;
+  });
+  if(crack){ // arrombando o cofre
+    if(dist(crack.r,J)>3.8||Math.abs(hy()-crack.r.y0)>3.5||J.carro){crack=null;msg('Desistiu do cofre! ❌',1.5)}
+    else{
+      estrelas=Math.max(estrelas,crack.r.e);
+      semCrime=0;
+      if((crack.t-=dt)<=0){const r=crack.r;crack=null;assalto(r)}
+      else if(Math.ceil(crack.t)!==crack.u){crack.u=Math.ceil(crack.t);msg(`🔓 Arrombando... ${crack.u}s`,1.2)}
+    }
+  }
+  bichosAnda(dt);
+  tetos.forEach(t=>t.te.visible=!(J.x>t.x0&&J.x<t.x1&&J.z>t.z0&&J.z<t.z1));
+  chinelo.rotation.y=tempo*2;
+  GIROS.forEach(o=>o.rotation.y+=dt*18);
+  if(!dica&&Math.hypot(J.x-MX,J.z-MZ)<110){dica=true;msg('Dizem que tem um depósito clandestino no pé do morro, lado oeste... 🤫',4)}
+  if((zoeira-=dt)<=0){
+    zoeira=rnd(15,25);
+    if($('msg').hidden)msg(pick(['"OLHA O MATE GELADINHO!" 🧉','Um pombo julgou sua roupa. 🐦','48 graus: o asfalto pediu água. 🥵','Sua mãe mandou levar casaco. 🧥','O ônibus passou direto de novo. 🚌','Alguém gritou "É GOL!" no morro ⚽','Cheirinho de pastel no ar... 🥟']),3);
+  }
+  if(J.vida<=0)return morrer();
+  const na=PONTOS.find(p=>dist(p,J)<(p.tipo==='galpao'?4:2.3)&&(!J.carro||p.tipo==='galpao'));
+  if(na&&!naPonto){
+    if(na.ref&&!casas.includes(na.ref.id))msg('À venda! Fale com a Imobiliária 🏷️',3);
+    else if(na.tipo==='casa'&&estrelas)msg('Com a polícia na cola? Nem pensar! 🚓');
+    else{
+      if(na.tipo==='mercado'&&!achou){achou=true;salvar()}
+      if(na.tipo==='casa')casaAt=na.ref;
+      menu(na.tipo);
+    }
+  }
+  naPonto=!!na;
+}
+
+// ===== CONTROLES =====
+const stick={x:0,y:0},joy=$('joy'),pino=$('pino'),olhar=$('olhar');
+let dedo=null;
+function soltaJoy(){dedo=null;stick.x=stick.y=0;pino.style.transform=''}
+function soltar(){soltaJoy();atirando=false;olhando=null}
+function mexer(e){
+  const r=joy.getBoundingClientRect();
+  let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+  const k=Math.min(1,41/(Math.hypot(x,y)||1));
+  x*=k;y*=k;
+  pino.style.transform=`translate(${x}px,${y}px)`;
+  stick.x=Math.abs(x)>9?x/41:0;
+  stick.y=Math.abs(y)>9?-y/41:0;
+}
+joy.onpointerdown=e=>{if(pausado)return;dedo=e.pointerId;joy.setPointerCapture(dedo);mexer(e)};
+joy.onpointermove=e=>{if(e.pointerId===dedo)mexer(e)};
+joy.onpointerup=joy.onpointercancel=e=>{if(e.pointerId===dedo)soltaJoy()};
+olhar.onpointerdown=e=>{if(pausado)return;olhando=e.pointerId;ox=e.clientX;oy=e.clientY;olhar.setPointerCapture(olhando)};
+olhar.onpointermove=e=>{
+  if(e.pointerId!==olhando)return;
+  camYaw-=(e.clientX-ox)*.007;
+  camPit=lim(camPit+(e.clientY-oy)*.005,-.5,.9);
+  ox=e.clientX;oy=e.clientY;
+};
+olhar.onpointerup=olhar.onpointercancel=e=>{if(e.pointerId===olhando)olhando=null};
+const botao=(id,fn)=>$(id).onpointerdown=e=>{e.preventDefault();if(!pausado)fn()};
+botao('bTiro',()=>{atirando=true;atirar()});
+botao('bCarro',usarCarro);
+botao('bRoubar',roubar);
+botao('bTrocar',trocar);
+botao('bMenu',()=>menu('pausa'));
+botao('bCorrer',()=>{
+  if(J.carro)return;
+  correndo=!correndo;
+  $('bCorrer').textContent=correndo?'Andar':'Correr';
+  $('bCorrer').classList.toggle('on',correndo);
+});
+$('bTiro').onpointerup=$('bTiro').onpointercancel=$('bTiro').onpointerleave=()=>atirando=false;
+addEventListener('contextmenu',e=>e.preventDefault());
+
+// ===== MENU INICIAL =====
+$('resumo').textContent=temSave?`📖 História ${pct()}% · R$ ${R(grana)}`:'Bem-vindo ao Rio, Loko!';
+$('bCont').hidden=!temSave;
+function comecar(){
+  $('inicio').hidden=true;
+  iniciado=true;
+  if(!visto){visto=true;salvar();tocarCena(INTRO,null)}
+  else pausado=false;
+}
+$('bCont').onclick=comecar;
+$('bNovo').onclick=()=>{
+  if(!temSave)return comecar();
+  if(!confirm('Apagar o progresso e começar um novo jogo?'))return;
+  try{localStorage.removeItem('rioloko3');sessionStorage.setItem('auto','1')}catch(e){}
+  location.reload();
+};
+
+let antes=performance.now();
+function loop(agora){
+  requestAnimationFrame(loop);
+  const dt=lim((agora-antes)/1000,0,.05);
+  antes=agora;
+  if(!pausado)atualizar(dt);
+  if(cena)orbita(dt);
+  nuvens.forEach(c=>{c.position.x+=dt*4;if(c.position.x>1500)c.position.x=-1500});
+  marTex.offset.x+=dt*.006;
+  marTex.offset.y+=dt*.003;
+  hud();
+  ceu.position.copy(camera.position);
+  renderer.render(scene,camera);
+}
+camera.position.set(J.x,5,J.z+8);
+atualizar(0);
+requestAnimationFrame(loop);
+try{if(sessionStorage.getItem('auto')){sessionStorage.removeItem('auto');comecar()}}catch(e){}
+</script>
+</body>
+</html>
